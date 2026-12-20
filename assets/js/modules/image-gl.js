@@ -51,13 +51,13 @@
      задержкой: первым срывается правый верхний угол, последним левый нижний.
      Из-за разницы во времени края выгибаются — ровно так, как на lusion.co. */
   const VERT_REEL = `
-    uniform vec4 uA, uB; uniform float uP, uVel; uniform vec2 uView;
+    uniform vec4 uA, uB; uniform float uP, uVel, uD; uniform vec2 uView;
     varying vec2 vUv; varying vec2 vSize;
     const float PI = 3.14159265;
     float eio(float t){ return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0; }
     void main(){
       vUv = uv;
-      const float D = 0.26;                                   // разброс задержек
+      float D = uD;                                           // разброс задержек (на телефоне меньше — узкая карточка иначе сильно перекашивается)
       float delay = ((1.0 - uv.x) * 0.6 + (1.0 - uv.y) * 0.4) * D;
       float t = clamp((uP - delay) / (1.0 - D), 0.0, 1.0);
       float e = eio(t);
@@ -179,7 +179,7 @@
         uVel: { value: 0 }, uEnter: { value: 1 }, uHover: { value: 0 }, uBend: { value: 0 }, uSide: { value: 0 },
         uMix: { value: 0 }, uTint: { value: 0 }, uDark: { value: 1 }, uRadius: { value: radius },
         uTime: { value: 0 }, uMode: { value: mode }, uS1: { value: 0 }, uS2: { value: 0 },
-        uA: { value: new T.Vector4() }, uB: { value: new T.Vector4() }, uP: { value: 0 }, uView: { value: new T.Vector2(1, 1) }
+        uA: { value: new T.Vector4() }, uB: { value: new T.Vector4() }, uP: { value: 0 }, uD: { value: SR.env.touch ? 0.12 : 0.26 }, uView: { value: new T.Vector2(1, 1) }
       };
       const mat = new T.ShaderMaterial({ uniforms: u, vertexShader: vert || VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthTest: false });   // шейдер отдаёт цвет уже умноженным на альфу — иначе на скруглённом краю тёмная кайма
       const mesh = new T.Mesh(geo, mat);
@@ -197,7 +197,9 @@
 
     /* ---------- Проекты ---------- */
     const items = [];
-    document.querySelectorAll('.work').forEach((a, i) => {
+    // На телефоне карточки проектов остаются обычными картинками: страницу там листает сам браузер
+    // в отдельном потоке, а WebGL-слой перерисовывается на кадр позже — картинки «плавали» бы относительно подписей.
+    if (!SR.env.touch) document.querySelectorAll('.work').forEach((a, i) => {
       const w = SR.data.works[i];
       const media = a.querySelector('.work__media');
       const it = makePlane(media, 0, w.cover, w.cover, 14);   // одна картинка: ноутбук + телефон

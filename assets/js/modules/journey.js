@@ -219,7 +219,11 @@
         // (72 и 74 — поля под шапку и кнопки, как --top и --bot в CSS)
         stageEl.style.removeProperty('--uiw');
         // высота — по самому sticky-блоку (100svh), а не по окну: на телефоне окно меняется с адресной строкой
-        const avail = stickyEl.clientHeight - 72 - globe.offsetWidth - 74 - 30, maxW = stageEl.clientWidth;
+        // sticky на телефоне — 100dvh (кнопки едут за адресной строкой), а карточкам считаем место по 100svh:
+        // это высота при показанной строке, и в неё карточка влезает всегда
+        const pr = document.createElement('div'); pr.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100svh';
+        sec.appendChild(pr); const svh = pr.offsetHeight; pr.remove();
+        const avail = Math.min(stickyEl.clientHeight, svh) - 72 - globe.offsetWidth - 74 - 30, maxW = stageEl.clientWidth;
         nodes.forEach(n => {
           if (n.classList.contains('jr__node--row')) return;
           const ui = n.querySelector('.ui'), k = ui.offsetHeight / ui.offsetWidth, txt = n.offsetHeight - ui.offsetHeight;

@@ -122,7 +122,14 @@ body.is-paused .wave path { animation: none; stroke-dasharray: none; d: path('M3
 @media (hover: hover) { .u-link:hover { background-size: 100% 1px; } }
 
 @media (max-width: 820px) {
-  .header { padding: 18px var(--edge); }
+  .header { padding: 18px var(--edge); transition: transform 0.45s var(--ease); }
+  .header::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: rgba(239, 240, 247, 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .header.is-solid:not(.on-dark)::before { opacity: 1; }
+  .header.is-hidden { transform: translateY(-100%); }
   .logo { font-size: 20px; }
   .icon-btn, .header .pill--dark { display: none; }
   .pill { height: 40px; padding: 0 16px; font-size: 12px; }
