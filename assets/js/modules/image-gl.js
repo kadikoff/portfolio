@@ -121,7 +121,10 @@
     document.body.appendChild(canvas);
     let renderer;
     try {
-      renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true });
+      // сглаживание (MSAA) — только на обычных экранах 1×: на ретине (телефоны, Mac) оно незаметно, а памяти
+      // видеокарты берёт вчетверо больше; края картинок и так сглаживает шейдер (скруглённые углы).
+      // С MSAA на холсте во весь экран WebKit (Safari) падал при прокрутке до проектов.
+      renderer = new T.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 2, alpha: true, premultipliedAlpha: true });
     } catch (e) { canvas.remove(); return; }
     SR.glImages = true;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));   // до 2× — на ретине текст сайтов чёткий

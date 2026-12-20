@@ -7,7 +7,10 @@
     if (!sec) return;
     const nodes = Array.from(sec.querySelectorAll('.jr__node'));
     const N = nodes.length;
-    const mobile = () => window.innerWidth <= 900;
+    // телефонная раскладка (шар сверху) — тот же запрос, что в journey-globe.css; телефон, повёрнутый
+    // боком (низкий экран), получает раскладку ПК: шар слева, карточка справа
+    const mq = window.matchMedia('(max-width: 900px) and (min-height: 501px)');
+    const mobile = () => mq.matches;
 
     // Слова в масках: «что делаю» выезжает по словам, следом «что получает бизнес» + маркер
     const words = (el, text, base) => {
@@ -208,14 +211,15 @@
     };
 
     // ширина картинок шагов (кроме телефона): справа до индикатора столько же, сколько слева от края шара до картинки
-    const stageEl = document.getElementById('jrStage'), ballEl = globe.querySelector('.jg__ball'), navEl = document.getElementById('jrNav');
+    const stageEl = document.getElementById('jrStage'), stickyEl = sec.querySelector('.jr__sticky'), ballEl = globe.querySelector('.jg__ball'), navEl = document.getElementById('jrNav');
     const uiWidth = () => {
       nodes.forEach(n => n.style.removeProperty('--uiw'));
       if (mobile()) {
         // телефон: картинка каждого шага занимает всё место между шаром и кнопками, что осталось после текста
         // (72 и 74 — поля под шапку и кнопки, как --top и --bot в CSS)
         stageEl.style.removeProperty('--uiw');
-        const avail = SR.env.vh - 72 - globe.offsetWidth - 74 - 30, maxW = stageEl.clientWidth;
+        // высота — по самому sticky-блоку (100svh), а не по окну: на телефоне окно меняется с адресной строкой
+        const avail = stickyEl.clientHeight - 72 - globe.offsetWidth - 74 - 30, maxW = stageEl.clientWidth;
         nodes.forEach(n => {
           if (n.classList.contains('jr__node--row')) return;
           const ui = n.querySelector('.ui'), k = ui.offsetHeight / ui.offsetWidth, txt = n.offsetHeight - ui.offsetHeight;
@@ -225,12 +229,23 @@
       }
       const st = stageEl.getBoundingClientRect(), left = st.left + nodes[0].offsetLeft;
       const gap = left - ballEl.getBoundingClientRect().right;
-      stageEl.style.setProperty('--uiw', Math.max(240, navEl.getBoundingClientRect().left - gap - left).toFixed(0) + 'px');
+      const W = Math.max(240, navEl.getBoundingClientRect().left - gap - left);
+      stageEl.style.setProperty('--uiw', W.toFixed(0) + 'px');
+      // невысокий экран (ноутбук 1280×720, телефон боком): карточка с текстом должна влезть по высоте,
+      // иначе низ текста обрезается — тогда эту картинку делаем уже
+      const H = stageEl.clientHeight - 16;
+      nodes.forEach(n => {
+        if (n.classList.contains('jr__node--row')) return;
+        const ui = n.querySelector('.ui'), k = ui.offsetHeight / ui.offsetWidth, txt = n.offsetHeight - ui.offsetHeight;
+        const w = (H - txt) / k;
+        if (w < W) n.style.setProperty('--uiw', Math.max(160, w).toFixed(0) + 'px');
+      });
     };
     const sizeAll = () => { size(); uiWidth(); };
     sizeAll();
     if (document.fonts) document.fonts.ready.then(sizeAll);
-    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(sizeAll, 150); });
+    let rt; window.addEventListener('sr:resize', () => { clearTimeout(rt); rt = setTimeout(sizeAll, 150); });
+    if (mq.addEventListener) mq.addEventListener('change', sizeAll);
     /* ---------- Шар можно крутить мышкой — свободно, как настоящий: без стоянок и тормозов, с инерцией броска.
        Линия на шаре работает как таймлайн: где она сейчас, тот шаг и показан справа.
        Как только снова крутят колесо (или жмут клавиши, или кликают по шкале) — страница встаёт ровно туда,

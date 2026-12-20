@@ -120,7 +120,7 @@
       }
     }
     build();
-    window.addEventListener('resize', () => setTimeout(build, 50));
+    window.addEventListener('sr:resize', () => setTimeout(build, 50));
     window.addEventListener('load', build);
     if (document.fonts) document.fonts.ready.then(build);
 

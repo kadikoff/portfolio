@@ -9,7 +9,7 @@
 
   let renderer;
   try {
-    renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer = new T.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 2, alpha: true, powerPreference: 'high-performance' });   // MSAA только на 1×, как в image-gl.js
   } catch (e) { return; }
   SR.hero3d = true;                                   // запасной шейдер не нужен
 

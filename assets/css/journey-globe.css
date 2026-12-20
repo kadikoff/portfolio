@@ -12,7 +12,7 @@
   .jg__actions { position: absolute; left: 0; bottom: 0; width: min(70vh, 46%); display: grid; justify-items: center; gap: 12px; z-index: 3; }
   .jg__btns { display: flex; gap: 10px; }
   .jg__down { font-size: 13px; line-height: 1; transition: translate 0.4s var(--ease); }
-  .jg__btns .pill--light:hover .jg__down { translate: 0 2px; }
+  @media (hover: hover) { .jg__btns .pill--light:hover .jg__down { translate: 0 2px; } }
   /* тень на «полу» — очень мягкая, без края: несколько ступеней прозрачности + размытие */
   .jg__floor {
     position: absolute; left: 4%; right: 4%; bottom: -13%; height: 20%; border-radius: 50%;
@@ -142,7 +142,7 @@
   .jr__nav-b.is-film i::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(var(--blue) calc(var(--fs, 0) * 360deg), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%); mask: radial-gradient(closest-side, transparent 78%, #000 80%); }
 
 /* ===== Телефон: шар сверху, карточки шагов под ним, кнопки внизу ===== */
-@media (max-width: 900px) {
+@media (max-width: 900px) and (min-height: 501px) {
   .jr {
     height: 900vh;
     --gl: clamp(140px, 29svh, 260px);                 /* диаметр шара */
@@ -157,7 +157,8 @@
   .jg__floor { filter: blur(12px); }
   .jg__actions { left: 0; right: 0; width: auto; bottom: 18px; bottom: calc(14px + env(safe-area-inset-bottom)); }
   .jg__btns { gap: 8px; }
-  .jg__btns .pill { height: 42px; padding: 0 18px; }
+  /* 360 px (частые Android) и уже: кнопки ужимаются вместе с экраном, чтобы обе влезли в строку */
+  .jg__btns .pill { height: 42px; padding: 0 1.25em; gap: 0.7em; font-size: clamp(10px, calc((100vw - 64px) / 26), 14px); }
   .jr__nav { display: none; }
   /* флажки: на маленьком шаре подписан только текущий шаг, остальные — точка с древком */
   .jf__pole { height: 24px; }
@@ -182,4 +183,30 @@
   .jr__do { font-size: 19px; line-height: 1.15; }
   .jr__get { margin-top: 12px; padding-top: 10px; font-size: 14px; line-height: 1.4; }
   .jr__get::before { margin-bottom: 4px; font-size: 10px; }
+}
+
+/* Старые браузеры без svh (iOS до 15.4): те же размеры от vh */
+@supports not (height: 1svh) {
+  @media (max-width: 900px) and (min-height: 501px) {
+    .jr {
+      --gl: clamp(140px, 29vh, 260px);
+      --mid: calc((var(--top) + var(--gl) + 100vh - var(--bot)) / 2);
+      --uiw: min(calc(100vw - 2 * var(--pad)), calc((100vh - var(--top) - var(--gl) - var(--bot) - 220px) * 1.33));
+    }
+  }
+}
+
+/* Телефон боком (низкий экран): раскладка ПК, но плотнее — шапка ниже, текст карточек мельче */
+@media (max-height: 500px) and (orientation: landscape) {
+  .jr__sticky { padding: 70px var(--edge) 12px; }
+  .jr__title { font-size: 30px; }
+  .jr__sub { margin-top: 10px; font-size: 13px; }
+  .jr__tag { margin-bottom: 8px; }
+  .jr__txt { margin-top: 10px; }
+  .jr__do { font-size: 15px; }
+  .jr__get { margin-top: 8px; padding-top: 8px; font-size: 12.5px; line-height: 1.35; }
+  .jr__get::before { margin-bottom: 2px; font-size: 9.5px; }
+  .jr__end-t { font-size: 24px; }
+  .jg__btns .pill { height: 36px; padding: 0 14px; gap: 8px; font-size: 12px; }
+  .jr__nav-track { height: min(52vh, 420px); }
 }

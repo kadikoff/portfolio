@@ -42,8 +42,16 @@ window.SR = window.SR || {};
     }
   };
 
+  /* Ресайз. На телефоне при прокрутке прячется/появляется адресная строка — высота окна «гуляет»
+     на 50–150 px и браузер шлёт resize. Это не новая раскладка: высоту не меняем и ничего не перестраиваем,
+     иначе прыгают конфетти, трубка, карточки шара. Настоящая смена (поворот, другая ширина) —
+     событие 'sr:resize', на него подписаны модули, которые пересчитывают раскладку. */
+  let lastW = SR.env.vw, lastH = SR.env.vh;
   window.addEventListener('resize', () => {
-    SR.env.vw = document.documentElement.clientWidth || window.innerWidth;
-    SR.env.vh = window.innerHeight;
+    const w = document.documentElement.clientWidth || window.innerWidth, h = window.innerHeight;
+    SR.env.vw = w;
+    if (SR.env.touch && w === lastW && Math.abs(h - lastH) < 160) return;
+    SR.env.vh = h; lastW = w; lastH = h;
+    window.dispatchEvent(new Event('sr:resize'));
   });
 })();

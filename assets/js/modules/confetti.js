@@ -85,7 +85,7 @@
   new IntersectionObserver(es => es.forEach(e => { visible = e.isIntersecting; }), { threshold: 0.05 }).observe(sec);
 
   let resizeT;
-  window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(build, 150); });
+  window.addEventListener('sr:resize', () => { clearTimeout(resizeT); resizeT = setTimeout(build, 150); });
   build();
 
   const R = () => (W < 820 ? 110 : 160);                             // радиус влияния курсора

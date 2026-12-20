@@ -73,7 +73,7 @@
       }
     };
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(run);
-    let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(run, 150); });
+    let t; window.addEventListener('sr:resize', () => { clearTimeout(t); t = setTimeout(run, 150); });
     SR.optical.run = run;
   };
 
