@@ -16,19 +16,6 @@
       const onDark = darks.some(el => { const r = el.getBoundingClientRect(); return r.top < 48 && r.bottom > 48 && r.left < lx; });
       h.classList.toggle('on-dark', onDark);
     });
-    // Телефон: шапка без подложки наезжала на текст и картинки. Листают вниз — шапка уезжает вверх,
-    // чуть назад — возвращается на подложке цвета фона (как в iOS-приложениях и у крупных сайтов).
-    const narrow = window.matchMedia('(max-width: 820px)');
-    let lastY = window.scrollY, acc = 0;
-    window.addEventListener('scroll', () => {
-      const y = window.scrollY, d = y - lastY; lastY = y;
-      if (!narrow.matches || document.body.classList.contains('menu-open')) { h.classList.remove('is-hidden'); return; }
-      h.classList.toggle('is-solid', y > 40);
-      if (y < 80) { h.classList.remove('is-hidden'); acc = 0; return; }
-      acc = (Math.sign(d) === Math.sign(acc) ? acc : 0) + d;     // копим путь в одну сторону, чтобы не дёргалась от дрожи пальца
-      if (acc > 24) h.classList.add('is-hidden');
-      else if (acc < -24) h.classList.remove('is-hidden');
-    }, { passive: true });
   };
 
   /* ---------- Меню ---------- */
