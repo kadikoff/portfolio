@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Варианты рисовки: NFC и Дизайн</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 48px 5vw 80px; background: #eef0f7; color: #0b0b10; font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  h1 { font-size: 40px; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 8px; }
+  .lead { color: #6b6c78; max-width: 60em; margin: 0 0 40px; }
+  .row { display: grid; grid-template-columns: 260px 1fr 1fr; gap: 24px; align-items: start; margin-bottom: 44px; }
+  .row h2 { margin: 6px 0 8px; font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+  .row h2 b { color: #3340ff; font-weight: 500; margin-right: 8px; }
+  .row p { margin: 0; color: #55565f; }
+  figure { margin: 0; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(40, 46, 120, 0.05), 0 24px 50px -28px rgba(40, 46, 120, 0.3); }
+  figure svg { display: block; width: 100%; height: auto; }
+  figcaption { padding: 10px 14px; font-size: 13px; color: #6b6c78; }
+  @media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+
+  /* ===== Обе сцены рисуются из одних и тех же фигур; стиль задают только переменные ===== */
+  .bg { fill: var(--bg); }
+  .sil { fill: var(--sil); stroke: var(--silS, none); stroke-width: var(--sw, 0); stroke-linejoin: round; filter: var(--silF, none); }
+  .obj { fill: var(--obj); stroke: var(--objS, none); stroke-width: var(--sw, 0); filter: var(--objF, none); }
+  .obj2 { fill: var(--obj2); stroke: var(--objS, none); stroke-width: var(--sw, 0); }
+  .scr { fill: var(--scr); stroke: var(--objS, none); stroke-width: var(--sw, 0); filter: var(--scrF, none); }
+  .ui { fill: var(--ui); }
+  .acc { fill: var(--acc); stroke: var(--accS2, none); stroke-width: var(--sw, 0); filter: var(--accF, none); }
+  .accl { fill: none; stroke: var(--accS); stroke-width: var(--aw, 2); stroke-linecap: round; stroke-linejoin: round; filter: var(--accF, none); }
+  .pen { fill: none; stroke: var(--pen); stroke-width: 1.6; stroke-linecap: round; }
+  .anc { fill: var(--scr); stroke: var(--accS); stroke-width: 1.2; }
+  .star { fill: var(--star); stroke: var(--starS, none); stroke-width: var(--sw, 0); stroke-linejoin: round; filter: var(--starF, none); }
+  .card { fill: var(--card); stroke: var(--objS, none); stroke-width: var(--sw, 0); filter: var(--objF, none); }
+  .note { fill: var(--note); stroke: var(--objS, none); stroke-width: var(--sw, 0); filter: var(--objF, none); }
+  .wrap { fill: var(--wrap); stroke: var(--silS, none); stroke-width: var(--sw2, 0); }
+  .f1 { fill: var(--f1); stroke: var(--silS, none); stroke-width: var(--sw2, 0); }
+  .f2 { fill: var(--f2); stroke: var(--silS, none); stroke-width: var(--sw2, 0); }
+  .f3 { fill: var(--f3); stroke: var(--silS, none); stroke-width: var(--sw2, 0); }
+  .leaf { fill: var(--leaf); stroke: var(--silS, none); stroke-width: var(--sw2, 0); }
+  .txt { fill: var(--txt); font: 500 9px system-ui, sans-serif; }
+  .txs { fill: var(--mute); font: 500 6px system-ui, sans-serif; letter-spacing: 0.12em; }
+  .big { fill: var(--txt); font: 600 15px system-ui, sans-serif; }
+  .chk { fill: none; stroke: var(--accS); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .box { fill: none; stroke: var(--mute); stroke-width: 0.8; }
+
+  /* 1. Монолиния: тонкий контур одной толщины, белые заливки, синий только в главном */
+  .t-line {
+    --bg: #fbfbfe; --sil: #ffffff; --silS: #23264d; --sw: 1.3; --sw2: 1; --obj: #ffffff; --obj2: #f3f4f9; --objS: #23264d;
+    --scr: #ffffff; --ui: #e6e8f1; --acc: #3340ff; --accS: #3340ff; --aw: 1.6; --pen: #ffffff;
+    --star: #ffc83d; --starS: #23264d; --card: #ffffff; --note: #fff6c9; --wrap: #ffffff; --f1: #ffffff; --f2: #ffd1dc; --f3: #ffffff; --leaf: #ffffff;
+    --txt: #23264d; --mute: #8a8ea8;
+  }
+  /* 2. Плоские силуэты: пастельные фигуры без контура, мягкие тени, синий акцент */
+  .t-flat {
+    --bg: #eef0f7; --sil: #9aa5e2; --obj: #ffffff; --obj2: #f4f5fa; --objF: drop-shadow(0 6px 10px rgba(40, 46, 120, 0.14));
+    --scr: #ffffff; --ui: #e6e8f1; --acc: #3340ff; --accS: #3340ff; --aw: 2; --pen: #ffffff;
+    --star: #ffc83d; --card: #ffffff; --note: #fff3b8; --wrap: #f4ebdc; --f1: #ffb3c4; --f2: #f06e8e; --f3: #ffd457; --leaf: #a8d8ae;
+    --txt: #23264d; --mute: #8a8ea8;
+  }
+  /* 3. Контражур: тёмно-синие силуэты против светлого сияния, светятся только экран, волны и звёзды */
+  .t-back {
+    --bg: url(#gBack); --sil: #1d2147; --obj: #262a55; --obj2: #2d3263; --scr: #ffffff; --scrF: drop-shadow(0 0 10px rgba(130, 150, 255, 0.9));
+    --ui: #e3e6f5; --acc: #5d72ff; --accS: #8fa0ff; --aw: 2; --accF: drop-shadow(0 0 4px rgba(143, 160, 255, 0.9)); --pen: #ffffff;
+    --star: #ffd45a; --starF: drop-shadow(0 0 4px rgba(255, 212, 90, 0.9)); --card: #ffffff; --note: #fff3b8;
+    --wrap: #262a55; --f1: #ffb3c4; --f2: #f06e8e; --f3: #ffd457; --leaf: #2d3263; --txt: #1d2147; --mute: #8a8ea8;
+  }
+  /* 4. Дуотон: только два синих, плакатно и очень читаемо */
+  .t-duo {
+    --bg: #e4e8ff; --sil: #3340ff; --obj: #ffffff; --obj2: #c9d0ff; --scr: #ffffff; --ui: #c9d0ff; --acc: #3340ff; --accS: #3340ff; --aw: 2.2; --pen: #ffffff;
+    --star: #3340ff; --card: #ffffff; --note: #ffffff; --wrap: #ffffff; --f1: #ffffff; --f2: #c9d0ff; --f3: #8fa0ff; --leaf: #c9d0ff;
+    --txt: #1a1f7a; --mute: #6d78d8;
+  }
+  /* 5. Мягкое 3D: объёмные градиенты как у шара, мягкие тени, пастель */
+  .t-clay {
+    --bg: url(#gClayBg); --sil: url(#gClaySil); --silF: drop-shadow(0 6px 8px rgba(40, 46, 120, 0.22)); --obj: url(#gClayObj); --obj2: #eceef6;
+    --objF: drop-shadow(0 8px 12px rgba(40, 46, 120, 0.2)); --scr: #ffffff; --ui: #e6e8f1; --acc: url(#gClayAcc); --accS: #4a5cff; --aw: 2;
+    --accF: drop-shadow(0 0 3px rgba(93, 114, 255, 0.5)); --pen: #ffffff; --star: url(#gClayStar); --starF: drop-shadow(0 2px 3px rgba(200, 140, 0, 0.35));
+    --card: url(#gClayObj); --note: #fff3b8; --wrap: #f4ebdc; --f1: #ffb3c4; --f2: #f06e8e; --f3: #ffd457; --leaf: #a8d8ae; --txt: #23264d; --mute: #8a8ea8;
+  }
+</style>
+</head>
+<body>
+<h1>Варианты рисовки</h1>
+<p class="lead">Обе сцены собраны из одних и тех же фигур, меняется только стиль. Суть читается по силуэтам: в NFC клиент прикладывает телефон к табличке на кассе, из телефона вылетают звёзды, за ним очередь с букетами; в Дизайне — вид из-за плеча на монитор с макетом и пером, на столе стикер с галочками. Выберите стиль (можно смешать: например, силуэты из одного, свет из другого).</p>
+
+<!-- общие градиенты и фигуры -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gBack" cx="62%" cy="38%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#e3e7ff"/><stop offset="1" stop-color="#b9c2f2"/></radialGradient>
+    <radialGradient id="gClayBg" cx="60%" cy="20%" r="90%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4e7f2"/></radialGradient>
+    <radialGradient id="gClaySil" cx="35%" cy="20%" r="90%"><stop offset="0" stop-color="#d4d9fb"/><stop offset="0.6" stop-color="#a7b1ea"/><stop offset="1" stop-color="#8994d6"/></radialGradient>
+    <linearGradient id="gClayObj" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9ebf4"/></linearGradient>
+    <linearGradient id="gClayAcc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d8cff"/><stop offset="1" stop-color="#2a33d9"/></linearGradient>
+    <radialGradient id="gClayStar" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#f6b400"/></radialGradient>
+
+    <!-- человек стоит, смотрит вправо, у груди букет -->
+    <symbol id="person" viewBox="0 0 46 124" overflow="visible">
+      <circle class="sil" cx="20" cy="11" r="10.5"/>
+      <path class="sil" d="M11 26 Q20 23 29 26 Q37 29 37 41 L36 70 Q35 74 31 74 L30 122 L22 122 L21 80 L19 80 L18 122 L10 122 L9 74 Q5 74 4 70 L3 41 Q3 29 11 26 Z"/>
+      <path class="wrap" d="M26 50 L42 45 L35 68 Z"/>
+      <ellipse class="leaf" cx="31" cy="46" rx="5" ry="3" transform="rotate(-30 31 46)"/>
+      <ellipse class="leaf" cx="44" cy="44" rx="5" ry="3" transform="rotate(30 44 44)"/>
+      <circle class="f2" cx="34" cy="41" r="4.6"/><circle class="f1" cx="40.5" cy="38" r="4.4"/><circle class="f3" cx="38" cy="45" r="4.2"/>
+    </symbol>
+    <symbol id="star" viewBox="0 0 20 20"><path class="star" d="M10 1.2 L12.6 7 L18.8 7.4 L14 11.4 L15.6 17.8 L10 14.2 L4.4 17.8 L6 11.4 L1.2 7.4 L7.4 7 Z"/></symbol>
+  </defs>
+</svg>
+
+<div id="rows"></div>
+
+<script>
+// дуга для волн NFC
+const arc = (cx, cy, r, a1, a2) => {
+  const p = a => [(cx + r * Math.cos(a * Math.PI / 180)).toFixed(1), (cy + r * Math.sin(a * Math.PI / 180)).toFixed(1)];
+  const [x1, y1] = p(a1), [x2, y2] = p(a2);
+  return `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`;
+};
+
+// ---------- Сцена NFC: клиент у кассы прикладывает телефон к табличке, звёзды, за ним очередь с букетами ----------
+const queue = [[150, 150, 36, 112, 1], [112, 160, 33, 102, 0.82], [78, 169, 30, 93, 0.66], [48, 177, 27, 85, 0.52], [21, 185, 24, 77, 0.4]]
+  .reverse().map(([x, y, w, h, o]) => `<use href="#person" x="${x}" y="${y}" width="${w}" height="${h}" opacity="${o}"/>`).join('');
+const stars = [[268, 84, 11], [284, 68, 12], [302, 60, 13], [320, 64, 12], [336, 76, 11]]
+  .map(([x, y, s]) => `<use href="#star" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}"/>`).join('');
+const NFC = `<svg viewBox="0 0 400 300">
+  <rect class="bg" width="400" height="300"/>
+  <rect class="obj2" x="0" y="262" width="400" height="38"/>
+  <g><rect class="card" x="20" y="20" width="84" height="38" rx="9"/><text class="big" x="32" y="44">5,0</text>
+    ${[0, 1, 2, 3, 4].map(i => `<use href="#star" x="${60 + i * 8}" y="34" width="7.5" height="7.5"/>`).join('')}</g>
+  ${queue}
+  <!-- касса и табличка NFC -->
+  <rect class="obj" x="236" y="190" width="164" height="72" rx="3"/>
+  <rect class="obj2" x="230" y="184" width="170" height="8" rx="2"/>
+  <rect class="card" x="282" y="106" width="64" height="78" rx="7"/>
+  <path class="accl" d="M313 158 L313 138 L327 158 L327 138"/>
+  <path class="accl" d="${arc(327, 148, 6, -55, 55)}"/><path class="accl" d="${arc(327, 148, 11, -55, 55)}"/>
+  <text class="txs" x="297" y="174">ОТЗЫВ</text>
+  <!-- клиент с вытянутой рукой и телефоном -->
+  <use href="#person" x="190" y="132" width="44" height="132"/>
+  <path class="sil" d="M222 163 Q250 150 280 138 L284 147 Q254 160 228 175 Z"/>
+  <g transform="rotate(-14 290 128)">
+    <rect class="obj" x="278" y="104" width="25" height="46" rx="5"/>
+    <rect class="scr" x="281" y="109" width="19" height="34" rx="2"/>
+    <rect class="acc" x="284" y="132" width="13" height="5" rx="2.5"/>
+    ${[0, 1, 2].map(i => `<use href="#star" x="${283 + i * 5}" y="119" width="5" height="5"/>`).join('')}
+  </g>
+  <circle class="sil" cx="282" cy="143" r="6"/>
+  <path class="accl" d="${arc(296, 118, 16, -150, -60)}"/><path class="accl" d="${arc(296, 118, 26, -150, -60)}" opacity="0.6"/><path class="accl" d="${arc(296, 118, 36, -150, -60)}" opacity="0.3"/>
+  ${stars}
+</svg>`;
+
+// ---------- Сцена Дизайн: вид из-за плеча, монитор с макетом и пером, планшет, стикер с галочками ----------
+const items = ['Баннер', 'Логотип', 'Визитки', 'Макеты'];
+const DESIGN = `<svg viewBox="0 0 400 300">
+  <rect class="bg" width="400" height="300"/>
+  <rect class="obj2" x="0" y="214" width="400" height="86"/>
+  <!-- монитор -->
+  <rect class="obj" x="196" y="178" width="18" height="30"/><rect class="obj" x="172" y="204" width="66" height="8" rx="3"/>
+  <rect class="obj" x="96" y="34" width="218" height="146" rx="9"/>
+  <rect class="scr" x="104" y="42" width="202" height="130" rx="4"/>
+  ${[0, 1, 2, 3, 4].map(i => `<rect class="${i === 1 ? 'acc' : 'ui'}" x="110" y="${52 + i * 14}" width="9" height="9" rx="2.5"/>`).join('')}
+  ${[0, 1, 2, 3].map(i => `<rect class="${i === 1 ? 'acc' : 'ui'}" x="270" y="${54 + i * 11}" width="30" height="6" rx="3" opacity="${i === 1 ? 0.35 : 1}"/>`).join('')}
+  ${['acc', 'f2', 'f3', 'ui'].map((c, i) => `<rect class="${c}" x="${270 + i * 8}" y="102" width="6" height="6" rx="1.5"/>`).join('')}
+  <rect class="acc" x="138" y="66" width="118" height="74" rx="4"/>
+  <rect x="134" y="62" width="126" height="82" fill="none" stroke="var(--accS)" stroke-width="0.8" stroke-dasharray="3 2"/>
+  <text x="148" y="94" fill="var(--pen)" style="font: 600 13px system-ui, sans-serif">−15%</text>
+  <text x="148" y="106" fill="var(--pen)" style="font: 500 7px system-ui, sans-serif" opacity="0.85">на тюльпаны</text>
+  <rect x="148" y="118" width="30" height="9" rx="4.5" fill="var(--pen)"/>
+  <path class="pen" d="M196 128 C 214 130, 218 100, 232 96 S 246 82, 250 74"/>
+  <circle class="anc" cx="196" cy="128" r="2.2"/><circle class="anc" cx="232" cy="96" r="2.2"/><circle class="anc" cx="250" cy="74" r="2.2"/>
+  <path d="M252 72 L262 83 L256 83.5 L253 89 Z" fill="var(--txt)"/>
+  <!-- планшет -->
+  <rect class="obj" x="214" y="252" width="96" height="26" rx="5"/>
+  <!-- стикер -->
+  <g transform="rotate(-6 352 256)">
+    <rect class="note" x="318" y="214" width="72" height="76" rx="2"/>
+    <text class="txs" x="326" y="228">СДЕЛАНО</text>
+    ${items.map((t, i) => `<rect class="box" x="326" y="${236 + i * 13}" width="7" height="7" rx="1.5"/><path class="chk" d="M325.5 ${239 + i * 13} l3 3 l6 -7"/><text class="txt" x="338" y="${242.5 + i * 13}" style="font-size:8px">${t}</text>`).join('')}
+  </g>
+  <!-- дизайнер со спины: затылок, плечи, рука со стилусом к планшету -->
+  <path class="sil" d="M150 232 Q190 236 236 248 Q246 251 244 260 Q240 268 230 266 Q190 260 156 258 Z"/>
+  <circle class="sil" cx="240" cy="259" r="8"/>
+  <path class="pen" d="M243 258 L256 236" style="stroke: var(--txt); stroke-width: 2.4"/>
+  <path class="sil" d="M-6 300 C -4 238, 40 214, 86 210 C 134 212, 172 236, 178 300 Z"/>
+  <rect class="sil" x="74" y="186" width="24" height="30" rx="8"/>
+  <ellipse class="sil" cx="86" cy="160" rx="30" ry="33"/>
+</svg>`;
+
+const themes = [
+  ['t-line', 'Монолиния', 'Тонкий контур одной толщины, белые заливки, синий только в главном: волны NFC, макет, галочки. Самый «дизайнерский» и воздушный, сочетается с тонкими линиями на шаре.'],
+  ['t-flat', 'Плоские силуэты', 'Пастельные фигуры без контура и лиц, белые предметы с мягкой тенью. Спокойно и понятно, близко к нынешнему, но аккуратнее.'],
+  ['t-back', 'Контражур', 'Тёмно-синие силуэты против светлого сияния, светятся только экран, волны и звёзды. Драматично, силуэты читаются лучше всего.'],
+  ['t-duo', 'Дуотон', 'Только два синих, плакатно. Максимально читаемо в маленьком размере, строго и фирменно.'],
+  ['t-clay', 'Мягкое 3D', 'Объёмные градиенты, как у шара, мягкие тени. Самый «тёплый», ближе к Lusion-подобным 3D-иллюстрациям.']
+];
+document.getElementById('rows').innerHTML = themes.map(([cls, name, text], i) => `
+  <section class="row">
+    <div><h2><b>${i + 1}</b>${name}</h2><p>${text}</p></div>
+    <figure class="${cls}">${NFC}<figcaption>NFC-карточки</figcaption></figure>
+    <figure class="${cls}">${DESIGN}<figcaption>Дизайн</figcaption></figure>
+  </section>`).join('');
+</script>
+</body>
+</html>

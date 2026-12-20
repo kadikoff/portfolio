@@ -1,0 +1,185 @@
+/* ===== Путь клиента на сфере. ПК: шар слева, карточка текущего шага справа.
+   Телефон (блок в конце): маленький шар сверху, под ним листаются карточки, внизу две кнопки.
+   Поворот шара, линию пути и положение флажков считает journey.js ===== */
+  .jr__sticky { padding: 90px var(--edge) 40px; }
+  .jr__stage { height: 100%; }
+
+  /* --- Шар: матовый, светлый, мягкая тень на «полу» и лёгкое свечение вокруг --- */
+  .jg { position: absolute; left: 0; top: 46%; width: min(70vh, 46%); aspect-ratio: 1; translate: 0 -50%; cursor: grab; user-select: none; touch-action: pan-y; }
+  .jr.is-drag .jg { cursor: grabbing; }
+  .jr.is-drag { user-select: none; }
+  /* под шаром: две кнопки. Лежит отдельно от шара, чтобы нажатие не начинало вращение */
+  .jg__actions { position: absolute; left: 0; bottom: 0; width: min(70vh, 46%); display: grid; justify-items: center; gap: 12px; z-index: 3; }
+  .jg__btns { display: flex; gap: 10px; }
+  .jg__down { font-size: 13px; line-height: 1; transition: translate 0.4s var(--ease); }
+  .jg__btns .pill--light:hover .jg__down { translate: 0 2px; }
+  /* тень на «полу» — очень мягкая, без края: несколько ступеней прозрачности + размытие */
+  .jg__floor {
+    position: absolute; left: 4%; right: 4%; bottom: -13%; height: 20%; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(40, 46, 120, 0.2), rgba(40, 46, 120, 0.12) 35%, rgba(40, 46, 120, 0.05) 65%, rgba(40, 46, 120, 0) 100%);
+    filter: blur(22px);
+  }
+  .jg__ball {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 36% 28%, #ffffff 0%, #fbfbfe 18%, #f3f4fa 38%, #e9ebf5 58%, #dfe2f0 78%, #d6daec 100%);
+    box-shadow:
+      inset -2vw -2.6vw 5vw rgba(93, 121, 255, 0.06),
+      inset 0.8vw 1vw 2.4vw rgba(255, 255, 255, 0.95);
+  }
+  /* ореол вокруг шара — градиентом, а не box-shadow: у больших теней браузер режет размытие прямоугольником и даёт полосы */
+  .jg::before {
+    content: ''; position: absolute; inset: -22%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(124, 146, 255, 0.16) 62%, rgba(124, 146, 255, 0.08) 74%, rgba(124, 146, 255, 0.03) 86%, rgba(124, 146, 255, 0) 100%);
+  }
+  /* лёгкое зерно поверх шара — гасит ступеньки на больших градиентах */
+  .jg__grain {
+    position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0.35; mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
+  }
+  .jg__dots, .jg__route { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .jg__route { overflow: visible; pointer-events: none; }
+  .jg__route path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  /* линии: будущий путь — едва заметный пунктир, пройденный — тонкая линия с мягким свечением под ней */
+  .jg__track { stroke: rgba(42, 47, 107, 0.34); stroke-width: 1.2; stroke-dasharray: 1.2 5; }
+  .jg__trackb { stroke: rgba(42, 47, 107, 0.2); stroke-width: 1; stroke-dasharray: 1 5; }   /* путь на обратной стороне */
+  .jg__back { stroke: rgba(39, 51, 255, 0.32); stroke-width: 1.2; stroke-dasharray: 2 5; }
+  .jg__glow { stroke: rgba(70, 90, 255, 0.22); stroke-width: 9; filter: blur(6px); }
+  .jg__front { stroke: #3340ff; stroke-width: 1.6; }
+  /* «голова» линии: точка с мягким дышащим ореолом */
+  .jg__head { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 1; will-change: transform, opacity; }
+  .jg__head::before, .jg__head::after { content: ''; position: absolute; border-radius: 50%; translate: -50% -50%; }
+  .jg__head::before { width: 7px; height: 7px; background: #fff; box-shadow: 0 0 0 2px #3340ff, 0 0 10px 2px rgba(51, 64, 255, 0.35); }
+  .jg__head::after { width: 56px; height: 56px; background: radial-gradient(closest-side, rgba(80, 100, 255, 0.28), rgba(80, 100, 255, 0.1) 50%, rgba(80, 100, 255, 0) 100%); animation: jgBreath 2.6s ease-in-out infinite; z-index: -1; }
+  @keyframes jgBreath { 50% { scale: 1.35; opacity: 0.55; } }
+
+  /* --- Флажки: точка на поверхности, древко вырастает, полотнище разворачивается --- */
+  .jg__flags { position: absolute; inset: 0; pointer-events: none; }
+  .jf { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform, opacity; }
+  .jf__dot {
+    position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 1px rgba(42, 47, 107, 0.16), 0 2px 6px rgba(40, 46, 120, 0.08); transition: background 0.4s, box-shadow 0.4s;
+  }
+  .jf.is-planted .jf__dot { background: #3340ff; box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(51, 64, 255, 0.25); }
+  .jf__pole {
+    position: absolute; left: -0.5px; bottom: 0; width: 1px; height: clamp(46px, 6.5vh, 76px); border-radius: 1px;
+    background: linear-gradient(rgba(42, 47, 107, 0.55), rgba(42, 47, 107, 0.12));
+    transform-origin: 50% 100%; rotate: var(--lean, 0deg); scale: 1 0;
+    transition: scale 0.55s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .jf.is-planted .jf__pole { scale: 1 1; }
+  .jf__flag {
+    position: absolute; left: 2px; top: 0; padding: 6px 11px 6px 9px; white-space: nowrap;
+    border-radius: 0 8px 8px 0; background: rgba(255, 255, 255, 0.88); color: var(--ink-2);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.2;
+    box-shadow: 0 10px 30px -12px rgba(40, 46, 120, 0.22), 0 2px 6px -2px rgba(40, 46, 120, 0.08);
+    transform-origin: 0 50%; scale: 0 1; rotate: calc(var(--lean, 0deg) * -1);
+    transition: scale 0.5s var(--ease) 0.25s, background 0.4s, color 0.4s;
+  }
+  .jf.is-planted .jf__flag { scale: 1 1; }
+  .jf.is-active .jf__flag { background: linear-gradient(100deg, #3340ff, #5d72ff); color: #fff; box-shadow: 0 12px 30px -10px rgba(51, 64, 255, 0.45), 0 0 24px -6px rgba(93, 114, 255, 0.35); }
+  /* мигание — не кольцо с границей, а мягкий размытый ореол */
+  .jf.is-active .jf__dot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(80, 100, 255, 0.3), rgba(80, 100, 255, 0) 100%); animation: jgBreath 2.2s ease-in-out infinite; }
+
+  /* --- Правая колонка: заголовок в начале, карточка текущего шага, в конце «круг замыкается» --- */
+  .jr__center, .jr__end, .jr__node {
+    position: absolute; left: 54%; top: 50%; width: 41%; translate: 0 calc(-50% + 40px); scale: 1;
+    opacity: 0; filter: blur(6px); pointer-events: none; text-align: left; background: none; padding: 0;
+    transition: opacity 0.6s var(--ease), translate 0.8s var(--ease), filter 0.6s;
+  }
+  .jr__center { opacity: 1; filter: none; translate: 0 -50%; }
+  .jr.is-focus .jr__center, .jr.is-done .jr__center { opacity: 0; translate: 0 calc(-50% - 40px); filter: blur(6px); }
+  .jr__title { font-size: clamp(40px, 4.4vw, 84px); }
+  .jr__sub { max-width: 28em; }
+  .jr__legend { justify-content: flex-start; }
+
+  /* Карточки шагов — лёгкий барабан: текущая уходит вниз и гаснет, затем сверху приезжает следующая, без пересечений.
+     Сдвиг, наклон и прозрачность ставит journey.js (drum) */
+  .jr__stage { perspective: 1400px; perspective-origin: 76% 50%; }
+  .jr__node { translate: none; transition: none; filter: none; opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; backface-visibility: hidden; }
+  .jr__node.is-on { pointer-events: auto; }
+  /* действия на карточке — по прокрутке (класс is-shown ставит journey.js), без задержек по времени */
+  .jr__node [style*="--i"], .jr__node.is-on [style*="--i"] { opacity: 0; translate: 0 10px; transition: opacity 0.35s, translate 0.45s var(--ease); transition-delay: 0s; }
+  .jr__node [style*="--i"].is-shown { opacity: 1; translate: 0 0; }
+  .jr__node.is-active { scale: 1; }
+  .jr__node .ui, .jr__node.is-active .ui { box-shadow: 0 1px 2px rgba(40, 46, 120, 0.04), 0 18px 40px -14px rgba(40, 46, 120, 0.12), 0 50px 90px -40px rgba(40, 46, 120, 0.16); }
+  /* метка шага: точка с мягким ореолом вместо кольца */
+  @keyframes jrGlow { 50% { box-shadow: 0 0 18px 6px rgba(80, 100, 255, 0.15); } }
+  /* «что получает бизнес» — мягкая подсветка, растворяется вправо, без жёсткой плашки */
+  /* все картинки шагов одной ширины --uiw (считает journey.js: справа до индикатора столько же, сколько слева до шара); текст внутри масштабируется вместе с ними */
+  .jr__node .ui { width: var(--uiw, 64%); opacity: 1; font-size: calc(var(--uiw, 420px) / 32); }
+  .jr__node--row { grid-template-columns: 34% 1fr; column-gap: 28px; }
+  .jr__node--row .ui { width: 100%; }
+  .jr__node .ui-phone { font-size: clamp(9px, 0.78vw, 14px); }   /* телефон с ботом остаётся как был */
+
+  .jr__txt { margin-top: 22px; max-width: 32em; padding: 0; background: none; }
+  .jr__do { font-size: clamp(22px, 2vw, 38px); line-height: 1.1; letter-spacing: -0.02em; }
+  .jr__get { margin-top: 22px; font-size: clamp(15px, 1.05vw, 19px); }
+
+  .jr__end { width: 40%; }
+  .jr.is-done .jr__end { opacity: 1; filter: none; translate: 0 -50%; }
+  .jr__end-n { color: var(--blue); }
+  .jr__end-t { margin-top: 14px; font-size: clamp(30px, 3vw, 56px); line-height: 1.05; letter-spacing: -0.03em; }
+
+  /* --- Индикатор шагов справа --- */
+  .jr__nav { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: grid; justify-items: end; gap: 18px; z-index: 5; }
+  .jr__nav-n { font-size: 13px; letter-spacing: 0.04em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .jr__nav-n b { font-weight: 500; color: var(--ink); }
+  .jr__nav-track { position: relative; width: 44px; height: min(46vh, 420px); }
+  .jr__nav-track::before { content: ''; position: absolute; right: 4px; top: 0; bottom: 0; width: 1px; background: linear-gradient(rgba(42, 47, 107, 0), rgba(42, 47, 107, 0.14) 8%, rgba(42, 47, 107, 0.14) 92%, rgba(42, 47, 107, 0)); }
+  .jr__nav-fill { position: absolute; right: 4px; top: 0; width: 1px; height: calc(var(--f, 0) * 100%); background: linear-gradient(rgba(51, 64, 255, 0.2), #3340ff); box-shadow: 0 0 8px rgba(51, 64, 255, 0.35); border-radius: 1px; }
+  .jr__nav-b {
+    position: absolute; right: 0; top: var(--y); translate: 0 -50%; display: flex; align-items: center; gap: 10px;
+    padding: 4px 0 4px 8px; background: none; border: 0; cursor: pointer; color: var(--muted); font: inherit; font-size: 12px;
+  }
+  .jr__nav-b span { opacity: 0; translate: 6px 0; transition: opacity 0.3s, translate 0.3s var(--ease), color 0.3s; font-variant-numeric: tabular-nums; }
+  .jr__nav-b i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1px rgba(42, 47, 107, 0.25); transition: background 0.3s, box-shadow 0.3s, scale 0.3s var(--ease); }
+  .jr__nav-b:hover span, .jr__nav-b.is-active span { opacity: 1; translate: 0 0; }
+  .jr__nav-b.is-done i { background: #3340ff; box-shadow: 0 0 6px rgba(51, 64, 255, 0.3); }
+  .jr__nav-b.is-active { color: var(--blue); }
+  .jr__nav-b.is-active i { background: #3340ff; box-shadow: 0 0 0 2px #fff, 0 0 14px 3px rgba(80, 100, 255, 0.4); scale: 1.25; }
+  /* шаг 02: кольцо вокруг точки показывает, сколько фильма прокручено */
+  .jr__nav-b.is-film i::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(var(--blue) calc(var(--fs, 0) * 360deg), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%); mask: radial-gradient(closest-side, transparent 78%, #000 80%); }
+
+/* ===== Телефон: шар сверху, карточки шагов под ним, кнопки внизу ===== */
+@media (max-width: 900px) {
+  .jr {
+    height: 900vh;
+    --gl: clamp(140px, 29svh, 260px);                 /* диаметр шара */
+    --top: 72px; --bot: 74px;                         /* место под шапку и под кнопки */
+    --mid: calc((var(--top) + var(--gl) + 100svh - var(--bot)) / 2);   /* середина зоны карточек */
+    --uiw: min(calc(100vw - 2 * var(--pad)), calc((100svh - var(--top) - var(--gl) - var(--bot) - 220px) * 1.33));
+  }
+  .jr__sticky { display: block; padding: 0 var(--pad); }
+  .jr__stage { height: 100%; perspective: 900px; perspective-origin: 50% 60%; }
+  .jg { left: 50%; top: var(--top); width: var(--gl); translate: -50% 0; cursor: default; touch-action: auto; }
+  .jg::before { inset: -14%; }
+  .jg__floor { filter: blur(12px); }
+  .jg__actions { left: 0; right: 0; width: auto; bottom: 18px; bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .jg__btns { gap: 8px; }
+  .jg__btns .pill { height: 42px; padding: 0 18px; }
+  .jr__nav { display: none; }
+  /* флажки: на маленьком шаре подписан только текущий шаг, остальные — точка с древком */
+  .jf__pole { height: 24px; }
+  .jf__flag { padding: 4px 8px 4px 7px; font-size: 9px; border-radius: 0 6px 6px 0; }
+  .jf.is-planted:not(.is-active) .jf__flag { scale: 0 1; transition-delay: 0s; }
+  .jf__dot { left: -3px; top: -3px; width: 6px; height: 6px; }
+  .jg__head::after { width: 34px; height: 34px; }
+  /* заголовок в начале, карточка шага и финал — в зоне под шаром */
+  .jr__center, .jr__end, .jr__node { left: 0; width: 100%; top: var(--mid); }
+  .jr__title { font-size: 32px; }
+  .jr__sub { margin-top: 12px; font-size: 14px; }
+  .jr__legend { font-size: 13px; }
+  .jr__end { width: 100%; }
+  .jr__end-t { font-size: 28px; }
+  .jr__node.is-active { scale: 1; }
+  .jr__node .ui { width: var(--uiw); font-size: calc(var(--uiw) / 32); }
+  .jr__node--row { grid-template-columns: 44% 1fr; column-gap: 16px; }
+  .jr__node--row .ui { width: 100%; }
+  .jr__node .ui-phone { font-size: 9px; border-width: 4px; border-radius: 18px; }
+  .jr__tag { margin-bottom: 10px; font-size: 11px; }
+  .jr__txt { margin-top: 14px; }
+  .jr__do { font-size: 19px; line-height: 1.15; }
+  .jr__get { margin-top: 12px; padding-top: 10px; font-size: 14px; line-height: 1.4; }
+  .jr__get::before { margin-bottom: 4px; font-size: 10px; }
+}

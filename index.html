@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kadikoff — сайты, боты и ИИ, которые работают на бизнес</title>
+  <meta name="description" content="Портфолио: сайты и лендинги, Telegram-боты, парсеры и ИИ-ассистенты. Python и веб под ключ.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css?v=1223c">
+</head>
+<body class="is-loading">
+
+  <!-- ===== Прелоадер: полоска по центру + счётчик-одометр ===== -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader__bar"><i id="preloaderBar"></i></div>
+    <div class="preloader__count" id="preloaderCount"></div>
+  </div>
+
+  <!-- ===== Шапка ===== -->
+  <header class="header" id="header">
+    <a href="#top" class="logo" data-scroll-to aria-label="На главную">KADIKOFF</a>
+    <div class="header__right">
+      <button class="icon-btn" id="motionBtn" aria-label="Пауза анимации" title="Пауза анимации">
+        <svg viewBox="0 0 24 24" class="wave"><path d="M3 12c2 0 2-5 4.5-5S10 17 12.5 17 15 7 17.5 7 19 12 21 12"/></svg>
+      </button>
+      <a href="#contact" class="pill pill--dark" data-scroll-to>
+        <span class="pill__arrow"><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span>
+        <span class="pill__text" data-roll>Обсудить</span>
+        <span class="pill__dot"></span>
+      </a>
+      <button class="pill pill--light" id="burger" aria-expanded="false" aria-controls="menu">
+        <span class="pill__swap"><span class="t-open" data-roll>Меню</span><span class="t-close" data-roll>Закрыть</span></span>
+        <span class="pill__dots"><i></i><i></i></span>
+      </button>
+    </div>
+
+    <nav class="menu" id="menu" aria-label="Навигация">
+      <ul class="menu__card menu__list">
+        <li><a href="#top" data-scroll-to><span data-roll>Главная</span><i class="menu__dot"></i></a></li>
+        <li><a href="#about" data-scroll-to><span data-roll>Обо мне</span></a></li>
+        <li><a href="#works" data-scroll-to><span data-roll>Проекты</span></a></li>
+        <li><a href="#services" data-scroll-to><span data-roll>Услуги</span></a></li>
+        <li><a href="#contact" data-scroll-to><span data-roll>Контакты</span></a></li>
+      </ul>
+      <div class="menu__card menu__write">
+        <p>Есть задача?<br>Напишите мне</p>
+        <a href="#" class="menu__field">Telegram <span><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></a>
+      </div>
+      <a href="https://github.com/kadikoff" target="_blank" rel="noopener" class="menu__card menu__labs">
+        <span><b>◉</b> GitHub</span><span><svg class="arr arr--ne" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span>
+      </a>
+    </nav>
+  </header>
+
+  <main id="top">
+
+    <!-- ===== Hero: тёмная панель с 3D-сценой ===== -->
+    <section class="hero" id="hero">
+      <p class="hero__lead" data-split>
+        <span class="line">Делаю сайты, Telegram-ботов и ИИ-ассистентов,</span>
+        <span class="line">которые приносят заявки и экономят часы —</span>
+        <span class="line">и выглядят так, что их хочется показать</span>
+      </p>
+      <div class="hero__panel" id="heroPanel">
+        <canvas class="hero__gl" id="heroGl"></canvas>
+      </div>
+      <div class="hero__more">
+        <a href="#about" data-scroll-to class="hero__more-link" data-roll>Листайте дальше</a>
+      </div>
+    </section>
+
+    <!-- ===== Манифест + синяя трубка + карточка, которая станет шоурилом ===== -->
+    <section class="intro" id="about">
+      <!-- Синяя трубка: путь строит sections.js по положению заголовка, карточки и кнопки.
+           Лежит ПОД текстом и под карточкой шоурила, как на lusion.co -->
+      <svg class="tube" id="tube" aria-hidden="true">
+        <defs>
+          <linearGradient id="tubeGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1600" y2="1400">
+            <stop offset="0" stop-color="#2a2ff5"/><stop offset="0.55" stop-color="#3f55ff"/><stop offset="1" stop-color="#6a86ff"/>
+          </linearGradient>
+        </defs>
+        <path id="tubeShade" class="tube__shade"/>
+        <path id="tubePath" class="tube__body"/>
+        <path id="tubeHi" class="tube__hi"/>
+      </svg>
+
+      <div class="container intro__inner">
+        <h2 class="intro__title" data-split>
+          <span class="line line--indent">Идеи, которые</span>
+          <span class="line">работают на деле</span>
+        </h2>
+        <div class="intro__grid">
+          <div class="intro__media" id="reelAnchor"></div>
+          <div class="intro__text">
+            <p data-reveal>Соединяю дизайн, код и здравый смысл. Разбираюсь в вашем бизнесе и собираю продукт, который не стыдно показать: быстрый сайт, бота, который сам принимает заявки, парсер, который не падает, и ИИ, который отвечает по вашим документам.</p>
+            <a href="#services" data-scroll-to class="pill pill--white" data-reveal><span class="pill__dot pill__dot--dark"></span><span data-roll>Как я работаю</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Шоурил: карточка из манифеста вырастает в огромную ===== -->
+    <section class="reel" id="reel">
+      <div class="reel__sticky">
+        <div class="reel__frame" id="reelFrame">
+          <div class="reel-card__label" id="reelLabel">
+            <span class="reel-card__word">Смотреть</span>
+            <span class="reel-card__play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></span>
+            <span class="reel-card__word">работы</span>
+          </div>
+          <div class="reel__cap" id="reelCap" aria-hidden="true">
+            <div class="reel__cap-txt"><span class="caps reel__cap-tags" id="reelCapTags"></span><span class="reel__cap-title" id="reelCapTitle"></span></div>
+            <span class="caps reel__cap-n" id="reelCapN"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Сама карточка (fixed, позицию считает JS между якорем и рамкой) -->
+    <div class="reel-card" id="reelCard" role="button" tabindex="0" aria-label="Смотреть работы">
+      <div class="reel-card__slides" id="reelSlides"></div>
+      <div class="reel-card__tint" id="reelTint"></div>
+    </div>
+
+    <!-- ===== Путь клиента: петля, по которой при прокрутке появляется всё, что я делаю ===== -->
+    <section class="jr" id="journey">
+    <!-- Общие фигуры иллюстраций (стиль «плоские силуэты»): человек с букетом, человек без букета, звезда -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="il-body" viewBox="0 0 46 124" overflow="visible">
+          <circle class="il-sil" cx="20" cy="11" r="10.5"/>
+          <path class="il-sil" d="M11 26 Q20 23 29 26 Q37 29 37 41 L36 70 Q35 74 31 74 L30 122 L22 122 L21 80 L19 80 L18 122 L10 122 L9 74 Q5 74 4 70 L3 41 Q3 29 11 26 Z"/>
+        </symbol>
+        <symbol id="il-person" viewBox="0 0 46 124" overflow="visible">
+          <use href="#il-body" width="46" height="124"/>
+          <path class="il-wrap" d="M26 50 L42 45 L35 68 Z"/>
+          <ellipse class="il-leaf" cx="31" cy="46" rx="5" ry="3" transform="rotate(-30 31 46)"/>
+          <ellipse class="il-leaf" cx="44" cy="44" rx="5" ry="3" transform="rotate(30 44 44)"/>
+          <circle class="il-f2" cx="34" cy="41" r="4.6"/><circle class="il-f1" cx="40.5" cy="38" r="4.4"/><circle class="il-f3" cx="38" cy="45" r="4.2"/>
+        </symbol>
+        <symbol id="il-star" viewBox="0 0 20 20"><path class="il-star" d="M10 1.2 L12.6 7 L18.8 7.4 L14 11.4 L15.6 17.8 L10 14.2 L4.4 17.8 L6 11.4 L1.2 7.4 L7.4 7 Z"/></symbol>
+      </defs>
+    </svg>
+
+      <div class="jr__sticky">
+        <div class="jr__stage" id="jrStage">
+          <!-- Сфера: прокрутка крутит шар, на каждом новом шаге втыкается флажок (journey.js) -->
+          <div class="jg" id="jrGlobe" aria-hidden="true">
+            <i class="jg__floor"></i>
+            <div class="jg__ball"></div>
+            <canvas class="jg__dots" id="jrDots"></canvas>
+            <i class="jg__grain"></i>
+            <svg class="jg__route" id="jrRoute"><path class="jg__trackb" id="jrTrackB"/><path class="jg__track" id="jrTrack"/><path class="jg__back" id="jrBack"/><path class="jg__glow" id="jrGlow"/><path class="jg__front" id="jrFront"/></svg>
+            <i class="jg__head" id="jrHead"></i>
+            <div class="jg__flags" id="jrFlags"></div>
+          </div>
+          <!-- Под шаром: подсказка и две кнопки — пропустить раздел или сразу к списку услуг -->
+          <div class="jg__actions" id="jrActions">
+            <div class="jg__btns">
+              <a class="pill pill--light" href="#works" data-scroll-to><span class="pill__text" data-roll>Пропустить</span><span class="jg__down"><svg class="arr arr--d" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></a>
+              <a class="pill pill--dark" href="#services" data-scroll-to><span class="pill__arrow"><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span><span class="pill__text" data-roll>Смотреть списком</span><span class="pill__dot"></span></a>
+            </div>
+          </div>
+          <!-- Индикатор шагов справа: счётчик, шкала с заполнением, точки-кнопки (journey.js) -->
+          <nav class="jr__nav" id="jrNav" aria-label="Шаги пути клиента"><span class="jr__nav-n"><b id="jrNavN">01</b> / 08</span><div class="jr__nav-track" id="jrNavTrack"><i class="jr__nav-fill" id="jrNavFill"></i></div></nav>
+
+          <div class="jr__center">
+            <h2 class="jr__title">Что я делаю и что это даёт</h2>
+            <p class="jr__sub">Услуги в порядке спроса и что каждая даёт бизнесу — на примере цветочного магазина</p>
+            <div class="jr__legend"><span class="jr__lg jr__lg--do">Что я делаю</span><span class="jr__lg jr__lg--get">Результат для бизнеса</span></div>
+          </div>
+          <!-- Конец пути: круг замыкается -->
+          <div class="jr__end"><span class="caps jr__end-n">08 <svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg> 01</span><p class="jr__end-t">Круг замыкается: клиент возвращается и приводит новых</p></div>
+
+          <!-- 01 Сайт -->
+          <div class="jr__node" data-n="0" style="--x:38%;--y:2%;--w:19%">
+            <span class="jr__tag caps">01 · Сайты</span>
+            <div class="ui ui-site">
+              <div class="site__bar"><i></i><i></i><i></i><span>kompliment.ru</span></div>
+              <div class="site__body">
+                <div class="site__nav"><b>КОМПЛИМЕНТ</b><span>Каталог</span><span>Доставка</span><span>Контакты</span></div>
+                <div class="site__hero">
+                  <div><p class="site__h">Букеты со вкусом <em>любви</em></p><span class="site__cta">Перейти в каталог <svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></div>
+                  <div class="site__img"></div>
+                </div>
+              </div>
+            </div>
+            <div class="jr__txt"><h3 class="jr__do">Делаю сайты под ключ</h3><p class="jr__get">Открывается за секунду, и 3–5% посетителей оставляют заявку. Она приходит в Telegram даже ночью</p></div>
+          </div>
+
+          <!-- 02 Дизайн -->
+          <div class="jr__node" data-n="1" style="--x:20%;--y:58%;--w:25%">
+            <span class="jr__tag caps">02 · Дизайн</span>
+            <!-- Дизайн: вид из-за плеча — дизайнер рисует в редакторе, на столе стикер «Сделано» с галочками (перо и галочки рисуются по прокрутке) -->
+            <div class="ui ui-design">
+              <svg class="il" viewBox="0 0 400 300" aria-hidden="true">
+                <rect class="il-bg" width="400" height="300"/>
+                <rect class="il-obj2" x="0" y="214" width="400" height="86"/>
+                <rect class="il-obj" x="196" y="178" width="18" height="30"/><rect class="il-obj" x="172" y="204" width="66" height="8" rx="3"/>
+                <rect class="il-obj" x="96" y="34" width="218" height="146" rx="9"/>
+                <rect class="il-scr" x="104" y="42" width="202" height="130" rx="4"/>
+                <rect class="il-ui" x="110" y="52" width="9" height="9" rx="2.5"/><rect class="il-acc" x="110" y="66" width="9" height="9" rx="2.5"/><rect class="il-ui" x="110" y="80" width="9" height="9" rx="2.5"/><rect class="il-ui" x="110" y="94" width="9" height="9" rx="2.5"/><rect class="il-ui" x="110" y="108" width="9" height="9" rx="2.5"/>
+                <rect class="il-ui" x="270" y="54" width="30" height="6" rx="3"/><rect class="il-acc" x="270" y="65" width="30" height="6" rx="3" opacity=".35"/><rect class="il-ui" x="270" y="76" width="30" height="6" rx="3"/><rect class="il-ui" x="270" y="87" width="30" height="6" rx="3"/>
+                <rect class="il-acc" x="270" y="102" width="6" height="6" rx="1.5"/><rect class="il-f2" x="278" y="102" width="6" height="6" rx="1.5"/><rect class="il-f3" x="286" y="102" width="6" height="6" rx="1.5"/><rect class="il-ui" x="294" y="102" width="6" height="6" rx="1.5"/>
+                <rect class="il-acc" x="138" y="66" width="118" height="74" rx="4"/>
+                <rect class="il-sel" x="134" y="62" width="126" height="82"/>
+                <text class="il-tx il-art" x="148" y="94">−15%</text>
+                <text class="il-tx il-art2" x="148" y="106">на тюльпаны</text>
+                <rect x="148" y="118" width="30" height="9" rx="4.5" fill="#fff"/>
+                <g style="--i:0"><path class="il-pen dpen" d="M196 128 C 214 130, 218 100, 232 96 S 246 82, 250 74"/><circle class="il-anc" cx="196" cy="128" r="2.2"/><circle class="il-anc" cx="232" cy="96" r="2.2"/><circle class="il-anc" cx="250" cy="74" r="2.2"/></g>
+                <path class="il-cursor" d="M252 72 L262 83 L256 83.5 L253 89 Z"/>
+                <rect class="il-obj" x="146" y="252" width="96" height="26" rx="5"/>
+                <g transform="rotate(-6 319 256)">
+                  <rect class="il-note" x="285" y="214" width="72" height="76" rx="2"/>
+                  <text class="il-tx il-small" x="293" y="228">СДЕЛАНО</text>
+                  <rect class="il-box" x="293" y="236" width="7" height="7" rx="1.5"/><path class="il-chk" style="--i:1" d="M292.5 239 l3 3 l6 -7"/><text class="il-tx il-item" x="305" y="242.5">Баннер</text><rect class="il-box" x="293" y="249" width="7" height="7" rx="1.5"/><path class="il-chk" style="--i:2" d="M292.5 252 l3 3 l6 -7"/><text class="il-tx il-item" x="305" y="255.5">Логотип</text><rect class="il-box" x="293" y="262" width="7" height="7" rx="1.5"/><path class="il-chk" style="--i:3" d="M292.5 265 l3 3 l6 -7"/><text class="il-tx il-item" x="305" y="268.5">Визитки</text><rect class="il-box" x="293" y="275" width="7" height="7" rx="1.5"/><path class="il-chk" style="--i:4" d="M292.5 278 l3 3 l6 -7"/><text class="il-tx il-item" x="305" y="281.5">Макеты</text>
+                </g>
+                <!-- дизайнер со спины — та же фигура, что в очереди, только крупнее; сидит на стуле, рука со стилусом на планшете -->
+                <use href="#il-body" x="63.6" y="152.2" width="74.5" height="200.9"/>
+                <path class="il-sil" d="M110 196 Q 138 210 166 246 Q 174 256 165 262 Q 136 236 108 220 Z"/>
+                <circle class="il-sil" cx="170" cy="256" r="7"/>
+                <path class="il-stylus" d="M173 255 L186 233"/>
+                <rect class="il-chair" x="52" y="244" width="92" height="70" rx="16"/>
+              </svg>
+            </div>
+            <div class="jr__txt"><h3 class="jr__do">Рисую баннеры, логотипы и макеты</h3><p class="jr__get">Акция −15% к 8 Марта возвращает клиентов: до 20% повторных заказов</p></div>
+          </div>
+
+          <!-- 03 Бот -->
+          <div class="jr__node jr__node--row" data-n="2" style="--x:59.5%;--y:0%;--w:20%">
+            <span class="jr__tag caps">03 · Боты</span>
+            <div class="ui ui-phone">
+              <div class="tg__head"><i class="tg__ava">К</i><div><b>Комплимент бот</b><small>бот</small></div></div>
+              <div class="tg__chat">
+                <p class="tg__msg tg__msg--me" style="--i:0">Букет к пятнице до 3 000 ₽</p>
+                <div class="tg__msg tg__cards" style="--i:1"><span><i></i>2 490 ₽</span><span><i></i>2 990 ₽</span></div>
+                <p class="tg__btn" style="--i:2">Оплатить 2 990 ₽</p>
+                <p class="tg__msg" style="--i:3">Готово! Привезём в пт к 14:00 🌷</p>
+              </div>
+            </div>
+            <div class="jr__txt"><h3 class="jr__do">Пишу Telegram-ботов</h3><p class="jr__get">Заказ и оплата за 1 минуту без менеджера. Бот работает 24/7 и экономит около 2 часов в день на переписке</p></div>
+          </div>
+
+          <!-- 04 ИИ -->
+          <div class="jr__node" data-n="3" style="--x:82%;--y:4%;--w:18%">
+            <span class="jr__tag caps">04 · ИИ-ассистенты</span>
+            <div class="ui ui-ai">
+              <p class="ai__q" style="--i:0">Можно заменить розы на пионы?</p>
+              <p class="ai__a" style="--i:1"><i class="ai__star">✦</i><span>Да, без доплаты до 15 шт. Пионы есть с 20 мая — оформить замену?</span></p>
+              <div class="ai__flow" style="--i:2"><span>База знаний</span><b><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></b><span class="is-ai">ИИ</span><b><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></b><span>Ответ · 1,2 с</span></div>
+            </div>
+            <div class="jr__txt"><h3 class="jr__do">Разрабатываю ИИ-ассистентов</h3><p class="jr__get">Ответ за 1,2 секунды в любое время суток. Берёт на себя до 70% однотипных вопросов, а вы занимаетесь продажами</p></div>
+          </div>
+
+          <!-- 05 Заказ -->
+          <div class="jr__node" data-n="4" style="--x:79%;--y:58%;--w:21%">
+            <span class="jr__tag caps">05 · CRM-системы</span>
+            <div class="ui ui-order">
+              <div class="ord__push" style="--i:0"><i>🔔</i><div><b>Новый заказ №248</b><small>2 990 ₽ · оплачен · пт 14:00</small></div></div>
+              <div class="ord__stats" style="--i:1"><div><small>Заявок за неделю</small><b>64</b><em>▲ 23%</em></div><div><small>Выручка</small><b>182 400 ₽</b><em>▲ 18%</em></div></div>
+            </div>
+            <div class="jr__txt"><h3 class="jr__do">Разрабатываю CRM под ваш бизнес</h3><p class="jr__get">Свои заявки, клиенты и заказы в одной системе, без лишнего и без абонентской платы. Ни одна заявка не теряется: 64 за неделю, выручка 182 400 ₽, на 18% больше, чем раньше</p></div>
+          </div>
+
+          <!-- 06 Парсер -->
+          <div class="jr__node" data-n="5" style="--x:50%;--y:60%;--w:25%">
+            <span class="jr__tag caps">06 · Парсеры</span>
+            <div class="ui ui-table">
+              <div class="tb__head"><b>Цены конкурентов</b><small>обновлено 2 мин назад</small></div>
+              <div class="tb__row tb__row--h"><span>Букет</span><span>У вас</span><span>Конкуренты</span><span></span></div>
+              <div class="tb__row" style="--i:0"><span>25 роз</span><span>2 990</span><span>3 400</span><span class="ok">ниже</span></div>
+              <div class="tb__row" style="--i:1"><span>Пионы 15</span><span>4 200</span><span>3 900</span><span class="hi">выше</span></div>
+              <div class="tb__row" style="--i:2"><span>Тюльпаны 51</span><span>3 600</span><span>3 650</span><span class="ok">ниже</span></div>
+              <div class="tb__row" style="--i:3"><span>Гортензия</span><span>2 400</span><span>2 400</span><span class="eq">равно</span></div>
+            </div>
+            <div class="jr__txt"><h3 class="jr__do">Пишу парсеры цен и остатков</h3><p class="jr__get">Цены конкурентов в таблице каждое утро. Вы вовремя меняете свои, и маржа растёт на 5–10%</p></div>
+          </div>
+
+          <!-- 07 Яндекс Карты -->
+          <div class="jr__node" data-n="6" style="--x:0%;--y:4%;--w:15.5%">
+            <span class="jr__tag caps">07 · Карточка в Яндексе</span>
+            <div class="ui ui-ymap">
+              <div class="ym__map"><i class="ym__pin"></i><i class="ym__road ym__road--a"></i><i class="ym__road ym__road--b"></i></div>
+              <div class="ym__body">
+                <b>Комплимент</b>
+                <span class="ym__cat">Цветочный магазин · 350 м</span>
+                <span class="ym__rate"><em>4,9</em> ★★★★★ <small>312 оценок</small></span>
+                <span class="ym__open">Открыто до 21:00</span>
+                <div class="ym__btns"><span class="ym__btn ym__btn--main">Маршрут</span><span class="ym__btn">Сайт</span><span class="ym__btn">Позвонить</span></div>
+              </div>
+            </div>
+            <div class="jr__txt"><h3 class="jr__do">Настраиваю карточку на Яндекс Картах</h3><p class="jr__get">Вас находят рядом: рейтинг 4,9 и 312 оценок дают на 30–50% больше звонков и маршрутов без рекламы</p></div>
+          </div>
+
+          <!-- 08 NFC-отзывы: метка → отзыв 5★ → камера отъезжает, а там очередь с букетами -->
+          <div class="jr__node" data-n="7" style="--x:18%;--y:0%;--w:17.5%">
+            <span class="jr__tag caps">08 · NFC-карточки</span>
+            <div class="ui ui-nfc" aria-hidden="true">
+              <!-- Фильм шага 08 (крутится колёсиком): 1 метка на столе → 2 телефон к метке → 3 отзыв на экране → 4 камера отъезжает, за клиентом очередь -->
+              <div class="film" id="nfcFilm">
+                  <!-- план 1: метка крупно, отъезд, клиент прикладывает телефон -->
+                  <div class="film__shot film__a">
+                    <div class="film__cam">
+                      <div class="film__table"></div>
+                      <div class="nfcc">
+                        <div class="nfcc__logo"><b>Я</b>ндекс</div>
+                        <div class="nfcc__sub">ОСТАВЬТЕ ОТЗЫВ</div>
+                        <div class="nfcc__row"><i class="nfcc__pin"></i><span class="nfcc__nfc"><svg class="nfcc__mark" viewBox="0 0 66 40" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 33V9.5q0-4.5 3.5-1.5L25 31q3.5 3 3.5-1.5V7"/><path d="M38 13.5a8 8 0 0 1 0 13M45 8.5a15 15 0 0 1 0 23M52 3.5a22 22 0 0 1 0 33"/></svg><span>NFC</span></span></div>
+                        <i class="nfcc__stripe"></i>
+                      </div>
+                      <div class="film__ring"></div><div class="film__ring"></div><div class="film__ring"></div>
+                      <div class="film__hand">
+                        <div class="film__phone"><div class="film__glow"><i class="film__gpin"></i><b>Яндекс Карты</b><small>Оставьте отзыв</small></div></div>
+                        <i class="film__arm"></i>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- план 2: отзыв крупно — звёзды и текст -->
+                  <div class="film__shot film__b">
+                    <div class="rv">
+                      <div class="rv__head"><i class="rv__pin"></i><div><b>Комплимент</b><small>Яндекс Карты · цветочный магазин</small></div></div>
+                      <div class="rv__stars" id="filmStars"><i></i><i></i><i></i><i></i><i></i></div>
+                      <div class="rv__field"><span id="filmText"></span><i class="rv__caret"></i></div>
+                      <span class="rv__send" id="filmSend">Отправить</span>
+                    </div>
+                  </div>
+                  <!-- план 3: рейтинг 4,0 → 5,0 -->
+                  <div class="film__shot film__d">
+                    <div class="rt">
+                      <small class="rt__who"><i class="rv__pin"></i>Комплимент · рейтинг на Яндекс Картах</small>
+                      <b class="rt__num" id="filmRate">4,0</b>
+                      <div class="rt__stars"><span>★★★★★</span><span class="rt__fill" id="filmFill">★★★★★</span></div>
+                      <small class="rt__cnt" id="filmCnt">+0 отзывов</small>
+                    </div>
+                  </div>
+                  <!-- план 4: отъезд — клиент у кассы и большая очередь -->
+                  <div class="film__shot film__c">
+                    <div class="film__cam2">
+                      <svg class="il shop" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                        <rect class="il-bg" width="400" height="300"/>
+                        <rect class="il-obj2" x="0" y="262" width="400" height="38"/>
+                        <use href="#il-person" class="il-q" style="--k:4;--o:0.4" x="21" y="185" width="24" height="77"/><use href="#il-person" class="il-q" style="--k:3;--o:0.52" x="48" y="177" width="27" height="85"/><use href="#il-person" class="il-q" style="--k:2;--o:0.66" x="78" y="169" width="30" height="93"/><use href="#il-person" class="il-q" style="--k:1;--o:0.82" x="112" y="160" width="33" height="102"/><use href="#il-person" class="il-q" style="--k:0;--o:1" x="150" y="150" width="36" height="112"/>
+                        <!-- продавец за стойкой: виден по плечи -->
+                        <use href="#il-body" x="318" y="112" width="40" height="120"/>
+                        <rect class="il-obj" x="236" y="190" width="164" height="72" rx="3"/>
+                        <rect class="il-obj2" x="230" y="184" width="170" height="8" rx="2"/>
+                        <!-- касса: база с денежным ящиком, экран на ножке (повёрнут к продавцу), чек -->
+                        <path class="il-paper" d="M280 168 L280 150 Q280 146 284 146 L290 146 L290 168 Z"/>
+                        <rect class="il-obj2" x="295" y="150" width="6" height="20"/>
+                        <rect class="il-till" x="283" y="126" width="32" height="26" rx="3"/>
+                        <rect class="il-acc" x="287" y="130" width="24" height="3" rx="1.5" opacity=".35"/>
+                        <rect class="il-obj" x="274" y="166" width="48" height="18" rx="3"/>
+                        <rect class="il-ui" x="280" y="174" width="36" height="2" rx="1"/>
+                        <circle class="il-acc" cx="315" cy="170" r="1.8"/>
+                        <use href="#il-person" x="190" y="132" width="44" height="132"/>
+                        <g class="il-badge"><rect class="il-card" x="20" y="44" width="86" height="40" rx="9"/><text class="il-tx il-big" x="31" y="70">5,0</text><use href="#il-star" class="" x="62.25" y="61.25" width="7.5" height="7.5"/><use href="#il-star" class="" x="70.25" y="61.25" width="7.5" height="7.5"/><use href="#il-star" class="" x="78.25" y="61.25" width="7.5" height="7.5"/><use href="#il-star" class="" x="86.25" y="61.25" width="7.5" height="7.5"/><use href="#il-star" class="" x="94.25" y="61.25" width="7.5" height="7.5"/></g>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="film__cap"><span class="caps" id="filmN">1 / 4</span><b id="filmCap"></b></div>
+              </div>
+            </div>
+            <div class="jr__txt"><h3 class="jr__do">Делаю NFC-карточки для отзывов</h3><p class="jr__get">Отзыв за 10 секунд: рейтинг вырастает с 4,0 до 5,0, и к вам выстраивается очередь</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Проекты ===== -->
+    <section class="works" id="works">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-split><span class="line">Избранные проекты</span></h2>
+          <p class="section-note caps" data-reveal>Живые сайты из портфолио. Свой дизайн, своя анимация, адаптив под телефон</p>
+        </div>
+        <div class="works__grid" id="worksGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===== Услуги ===== -->
+    <section class="services" id="services">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" data-split><span class="line">Что я делаю</span></h2>
+          <p class="section-note caps" data-reveal>Цена фиксируется до старта. Этапы и сроки — письменно</p>
+        </div>
+        <ul class="services__list" id="servicesList"></ul>
+        <div class="process" id="processGrid"></div>
+      </div>
+      
+    </section>
+
+    <!-- ===== Финал: поле фигур, которые разлетаются от курсора ===== -->
+    <section class="cta" id="cta">
+      <canvas class="cta__gl" id="ctaGl" aria-hidden="true"></canvas>
+      <p class="caps cta__kicker">Ваша идея готова к запуску?</p>
+      <h2 class="cta__title" data-split>
+        <span class="line">Давайте работать</span>
+        <span class="line">вместе!</span>
+      </h2>
+      <a href="#contact" data-scroll-to class="pill pill--white cta__btn"><span><svg class="arr arr--d" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span><span data-roll>Листайте дальше</span><span><svg class="arr arr--d" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></a>
+    </section>
+
+  </main>
+
+  <!-- ===== Подвал ===== -->
+  <footer class="footer" id="contact">
+    <div class="container footer__grid">
+      <div class="footer__col">
+        <p>Работаю удалённо</p>
+        <p>Python · Web · AI</p>
+        <p>Отвечаю за 15 минут</p>
+      </div>
+      <div class="footer__col">
+        <a href="#" class="u-link">Telegram</a>
+        <a href="#" class="u-link">Kwork</a>
+        <a href="https://github.com/kadikoff" target="_blank" rel="noopener" class="u-link">GitHub</a>
+      </div>
+      <div class="footer__col">
+        <p class="muted">Написать</p>
+        <a href="#" class="u-link">E-mail</a>
+        <p class="muted">Сейчас у вас</p>
+        <p id="clock">00:00</p>
+      </div>
+      <div class="footer__col footer__write">
+        <p class="footer__big">Расскажите<br>о задаче</p>
+        <a href="#" class="footer__field"><span>Написать в Telegram</span><span><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></a>
+      </div>
+      <div class="footer__bottom">
+        <span>© <span id="year">2026</span> kadikoff</span>
+        <span>Сайты · Боты · Парсеры · ИИ</span>
+        <span>Сделано с нуля, без конструкторов</span>
+        <a href="#top" data-scroll-to class="footer__up" aria-label="Наверх"><svg class="arr arr--u" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></a>
+      </div>
+    </div>
+    <a href="#top" data-scroll-to class="next">
+      <div class="container next__inner">
+        <p class="caps">Листайте,<br>чтобы вернуться</p>
+        <p class="next__title">В начало</p>
+        <p class="caps next__line"><span>Наверх</span><i></i><span><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></p>
+      </div>
+    </a>
+  </footer>
+
+  <!-- 3D: Three.js с CDN (без интернета сработает запасная сцена на чистом WebGL) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+  <!-- Постобработка hero: размытие по глубине, свечение -->
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/BokehShader.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/MaskPass.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/BokehPass.js"></script>
+  <!-- Данные -->
+  <script defer src="assets/js/data/content.js?v=1223c"></script>
+  <!-- Модули -->
+  <script defer src="assets/js/modules/core.js?v=1223c"></script>
+  <script defer src="assets/js/modules/smooth.js?v=1223c"></script>
+  <script defer src="assets/js/modules/hero-3d.js?v=1223c"></script>
+  <script defer src="assets/js/modules/gl-hero.js?v=1223c"></script>
+  <script defer src="assets/js/modules/confetti.js?v=1223c"></script>
+  <script defer src="assets/js/modules/image-gl.js?v=1223c"></script>
+  <script defer src="assets/js/modules/trail.js?v=1223c"></script>
+  <script defer src="assets/js/modules/text.js?v=1223c"></script>
+  <script defer src="assets/js/modules/sections.js?v=1223c"></script>
+  <script defer src="assets/js/modules/journey.js?v=1223c"></script>
+  <script defer src="assets/js/modules/preloader.js?v=1223c"></script>
+  <script defer src="assets/js/main.js?v=1223c"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+/* ===== Иллюстрации в стиле «плоские силуэты» (фильм NFC, карточка «Дизайн»): пастельные фигуры без контура и лиц,
+   белые предметы с мягкой тенью, синий только в главном. Фигуры — символы #il-body / #il-person / #il-star в index.html ===== */
+.il { display: block; width: 100%; height: 100%; }
+.il-bg { fill: #eef0f7; }
+.il-sil { fill: #9aa5e2; }
+.il-obj { fill: #ffffff; filter: drop-shadow(0 6px 10px rgba(40, 46, 120, 0.14)); }
+.il-obj2 { fill: #f4f5fa; }
+.il-card { fill: #ffffff; filter: drop-shadow(0 6px 12px rgba(40, 46, 120, 0.16)); }
+.il-phone { fill: #ffffff; stroke: #dfe2ee; stroke-width: 1; filter: drop-shadow(0 4px 6px rgba(40, 46, 120, 0.22)); }
+.il-scr { fill: #ffffff; }
+.il-ui { fill: #e6e8f1; }
+.il-till { fill: #ffffff; stroke: #dfe2ee; stroke-width: 1; filter: drop-shadow(0 4px 8px rgba(40, 46, 120, 0.16)); }   /* экран кассы (вид сзади) */
+.il-paper { fill: #ffffff; stroke: #e3e6f0; stroke-width: 0.8; }   /* чек */
+.il-acc { fill: #3340ff; }
+.il-accl { fill: none; stroke: #3340ff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.il-star { fill: #ffc83d; }
+.il-note { fill: #fff3b8; filter: drop-shadow(0 6px 10px rgba(120, 100, 40, 0.18)); }
+.il-chair { fill: #ffffff; filter: drop-shadow(0 -2px 10px rgba(40, 46, 120, 0.18)); }
+.il-wrap { fill: #f4ebdc; } .il-f1 { fill: #ffb3c4; } .il-f2 { fill: #f06e8e; } .il-f3 { fill: #ffd457; } .il-leaf { fill: #a8d8ae; }
+.il-sel { fill: none; stroke: #3340ff; stroke-width: 0.8; stroke-dasharray: 3 2; }
+.il-pen { fill: none; stroke: #ffffff; stroke-width: 1.6; stroke-linecap: round; }
+.il-anc { fill: #ffffff; stroke: #3340ff; stroke-width: 1.2; }
+.il-cursor { fill: #23264d; }
+.il-stylus { fill: none; stroke: #23264d; stroke-width: 2.4; stroke-linecap: round; }
+.il-box { fill: none; stroke: #b8ab78; stroke-width: 0.8; }
+.il-chk { fill: none; stroke: #3340ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.il-tx { font-family: inherit; fill: #23264d; }
+.il-small { font-size: 6px; font-weight: 500; letter-spacing: 0.12em; fill: #8a8ea8; }
+.il-brand { font-size: 6.5px; letter-spacing: 0.3em; fill: #3340ff; opacity: 0.55; }
+.il-big { font-size: 15px; font-weight: 600; }
+.il-item { font-size: 8px; font-weight: 500; }
+.il-art { font-size: 13px; font-weight: 600; fill: #fff; }
+.il-art2 { font-size: 7px; font-weight: 500; fill: #fff; opacity: 0.85; }
+
+/* финал фильма NFC: по --qp (0…1) очередь появляется от кассы вглубь, звёзды вылетают по одной, плашка рейтинга выезжает */
+.il-q { opacity: clamp(0, calc((var(--qp, 0) * 9 - var(--k) * 1.4) * var(--o)), var(--o)); transform: translateY(calc((1 - clamp(0, calc(var(--qp, 0) * 9 - var(--k) * 1.4), 1)) * 10px)); }
+.il-pop { transform-box: fill-box; transform-origin: center; opacity: clamp(0, calc(var(--qp, 0) * 12 - 1 - var(--k) * 1.2), 1); scale: clamp(0.2, calc(var(--qp, 0) * 12 - 1 - var(--k) * 1.2), 1); }
+.il-badge { transform-box: fill-box; transform-origin: 0 50%; opacity: clamp(0, calc(var(--qp, 0) * 3 - 1.2), 1); scale: clamp(0.6, calc(var(--qp, 0) * 3 - 1.2), 1); }
+.il-wave { animation: ilWave 1.8s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes ilWave { 50% { opacity: 0.25; } }
+
+/* карточка «Дизайн»: перо дорисовывает кривую, затем по одной рисуются галочки (класс .is-shown ставит journey.js) */
+.ui-design .dpen { stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 1.4s var(--ease); }
+.ui-design .is-shown .dpen { stroke-dashoffset: 0; }
+.ui-design .il-chk { stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset 0.5s var(--ease), opacity 0.3s; }
+.ui-design .il-chk.is-shown { stroke-dashoffset: 0; }
+.ui-design [style*="--i"] { translate: none !important; }

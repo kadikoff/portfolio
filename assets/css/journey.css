@@ -1,0 +1,150 @@
+/* ===== Путь клиента: петля с «артефактами» работы, появляются при прокрутке =====
+   Логика: 01 находят на картах → 02 сайт → 03 бот → 04 ИИ → 05 заказ → 06 парсер → 07 дизайн → снова 01.
+   Прогресс считает journey.js и ставит каждому .jr__node класс is-on и переменную --p (0…1 — внутренняя анимация). */
+.jr { height: 1080vh; position: relative; }   /* шар: 8 шагов с медленной сменой карточек, шаг 02 (фильм) длиннее */
+.jr__sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 70px var(--edge) 30px; }
+.jr__stage { position: relative; width: 100%; height: min(100%, 52vw); }
+
+.jr__center { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 34%; padding: 10px 0; background: radial-gradient(closest-side, var(--bg) 70%, transparent); text-align: center; }
+.jr__title { font-size: clamp(34px, 3.6vw, 64px); font-weight: 400; letter-spacing: -0.035em; line-height: 1; }
+.jr__sub { margin-top: 18px; color: var(--muted); font-size: clamp(14px, 1vw, 17px); line-height: 1.45; }
+
+/* Узел: подпись-шаг сверху, интерфейс, подпись снизу */
+.jr__node {
+  position: absolute; left: var(--x); top: var(--y); width: var(--w);
+  opacity: 0; translate: 0 40px; scale: 0.92; filter: blur(6px);
+  transition: opacity 0.7s var(--ease), translate 0.9s var(--ease), scale 0.9s var(--ease), filter 0.7s;
+}
+.jr__node.is-on { opacity: 1; translate: 0 0; scale: 1; filter: none; }
+.jr__tag { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+/* номер шага, тонкий штрих и подпись: «03 —— Смотрят» */
+.jr__tag b { font-weight: 500; color: var(--blue); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.jr__tag i { width: 28px; height: 1px; background: linear-gradient(90deg, rgba(51, 64, 255, 0.55), rgba(51, 64, 255, 0)); }
+.jr__cap { display: block; margin-top: 10px; font-size: 14px; color: var(--muted); }
+/* Текст в приоритете: что делаю — крупно, что получает бизнес — синим со стрелкой. Картинка — иллюстрация, меньше и тише */
+.jr__txt { position: relative; margin-top: 14px; max-width: 26em; padding: 4px 10px 6px 0; background: var(--bg); border-radius: 8px; }   /* подложка цвета фона — линия петли не перечёркивает текст */
+.jr__do { font-size: clamp(16px, 1.15vw, 21px); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+/* «что получает бизнес»: под заголовком тонкая линия, маленькая подпись «Результат» и спокойный текст */
+.jr__get { position: relative; margin-top: 18px; padding-top: 16px; font-size: clamp(14px, 0.95vw, 17px); line-height: 1.45; color: var(--ink-2); max-width: 30em; }
+.jr__get::before { content: 'Результат'; display: block; margin-bottom: 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); }
+.jr__get::after { content: ''; position: absolute; left: 0; top: 0; width: 72px; height: 1px; background: linear-gradient(90deg, rgba(51, 64, 255, 0.5), rgba(51, 64, 255, 0)); }
+.jr__node .ui { width: 82%; opacity: 0.92; }
+.jr__node .ui-nfc { opacity: 1; }   /* сцена непрозрачная, иначе сквозь неё видна линия пути */
+.jr__node .ui-phone { width: 100%; }
+/* Бот: телефон слева, текст справа — иначе высокий телефон наезжает на заголовок */
+.jr__node--row { display: grid; grid-template-columns: 42% 1fr; column-gap: 18px; align-items: end; }
+.jr__node--row .jr__tag { grid-column: 1 / -1; }
+.jr__node--row .jr__txt { margin-top: 0; }
+.jr__node .ui-design { width: 100%; }
+.jr__legend { display: flex; justify-content: center; gap: 22px; margin-top: 18px; font-size: 14px; }
+.jr__lg { display: inline-flex; align-items: center; gap: 8px; }
+.jr__lg::before { content: ''; width: 18px; height: 1px; background: var(--ink); }
+.jr__lg--get { color: var(--blue); }
+.jr__lg--get::before { background: var(--blue); }
+
+/* Общий вид мини-интерфейса */
+.ui {
+  background: #fff; border-radius: 16px; overflow: hidden; font-size: clamp(8px, 0.58vw, 11px); line-height: 1.35;
+  box-shadow: 0 1px 0 rgba(11, 11, 16, 0.04), 0 24px 50px -28px rgba(20, 24, 80, 0.35);
+}
+/* Внутренние элементы появляются по очереди, когда узел уже на месте (--i — порядок) */
+.jr__node [style*="--i"] { opacity: 0; translate: 0 8px; transition: opacity 0.5s, translate 0.6s var(--ease); transition-delay: calc(0.35s + var(--i) * 0.28s); }
+.jr__node.is-on [style*="--i"] { opacity: 1; translate: 0 0; }
+
+/* 01 Яндекс Карты */
+.ym__map { position: relative; height: 5.2em; background: #f2efe6; overflow: hidden; }
+.ym__road { position: absolute; background: #fff; border-radius: 4px; }
+.ym__road--a { left: -10%; right: -10%; top: 45%; height: 0.7em; rotate: -8deg; }
+.ym__road--b { top: -20%; bottom: -20%; left: 58%; width: 0.6em; rotate: 14deg; }
+.ym__pin { position: absolute; left: 50%; top: 22%; width: 1.6em; height: 1.6em; translate: -50% 0; background: #fc3f1d; border-radius: 50% 50% 50% 0; rotate: -45deg; box-shadow: 0 4px 10px rgba(252, 63, 29, 0.35); z-index: 1; }
+.ym__pin::after { content: ''; position: absolute; inset: 30%; background: #fff; border-radius: 50%; }
+.ym__body { padding: 1em 1.1em 1.1em; display: grid; gap: 0.35em; }
+.ym__body b { font-size: 1.35em; font-weight: 600; }
+.ym__cat, .ym__open { color: #6b6c78; }
+.ym__open { color: #1b9a4a; }
+.ym__rate em { font-style: normal; font-weight: 600; }
+.ym__rate { color: #ffb800; }
+.ym__rate em, .ym__rate small { color: var(--ink); }
+.ym__rate small { color: #6b6c78; }
+.ym__btns { display: flex; gap: 0.4em; margin-top: 0.4em; }
+.ym__btn { padding: 0.55em 0.8em; border-radius: 0.7em; background: #f1f2f5; font-weight: 500; }
+.ym__btn--main { background: #ffdb4d; }
+
+
+/* 02 NFC-отзыв — фильм внутри карточки, стили в nfc-film.css */
+.ui-nfc { position: relative; aspect-ratio: 16 / 11; }
+
+/* 02 Сайт */
+.site__bar { display: flex; align-items: center; gap: 0.4em; padding: 0.6em 0.8em; background: #f4f4f7; border-bottom: 1px solid var(--line); }
+.site__bar i { width: 0.6em; height: 0.6em; border-radius: 50%; background: #d9d9e0; }
+.site__bar span { margin-left: 1em; padding: 0.15em 1.6em; border-radius: 99px; background: #fff; color: #8a8b96; font-size: 0.9em; }
+.site__body { background: #f6ede8; padding: 0.9em 1.3em 1.4em; }
+.site__nav { display: flex; gap: 1.3em; align-items: center; font-size: 0.9em; color: #5a2a33; }
+.site__nav b { margin-right: auto; letter-spacing: 0.08em; color: #8e1b33; }
+.site__hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1em; align-items: center; margin-top: 1.4em; }
+.site__h { font-family: Georgia, 'Times New Roman', serif; font-size: 2em; line-height: 1.02; color: #2b1418; }
+.site__h em { color: #8e1b33; }
+.site__cta { display: inline-block; margin-top: 1em; padding: 0.6em 1em; border-radius: 99px; background: #8e1b33; color: #fff; font-size: 0.9em; }
+.site__img { aspect-ratio: 1; border-radius: 50% 50% 0.8em 0.8em; background: radial-gradient(circle at 50% 42%, #f6a5b5 0 18%, #e5617d 19% 30%, transparent 31%), linear-gradient(#a8233f, #7d1730); }
+
+/* 03 Telegram */
+.ui-phone { border-radius: 26px; border: 6px solid #15161c; background: #dfe7f1; }
+.tg__head { display: flex; gap: 0.6em; align-items: center; padding: 0.8em; background: #fff; }
+.tg__head b { display: block; font-weight: 600; }
+.tg__head small { color: #8a8b96; }
+.tg__ava { width: 2.2em; height: 2.2em; border-radius: 50%; display: grid; place-items: center; background: #8e1b33; color: #fff; font-style: normal; font-weight: 600; }
+.tg__chat { display: grid; gap: 0.5em; padding: 0.8em 0.7em 1.2em; min-height: 0; align-content: end; }
+.tg__msg { max-width: 88%; padding: 0.55em 0.75em; border-radius: 1em 1em 1em 0.3em; background: #fff; }
+.tg__msg--me { justify-self: end; background: #e1f6cb; border-radius: 1em 1em 0.3em 1em; }
+.tg__cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4em; padding: 0.4em; }
+.tg__cards span { display: grid; gap: 0.3em; font-weight: 600; font-size: 0.9em; }
+.tg__cards i { aspect-ratio: 1; border-radius: 0.6em; background: radial-gradient(circle at 50% 45%, #f7b9c6 0 22%, #e76a86 23% 40%, #f3ece6 41%); }
+.tg__cards span + span i { background: radial-gradient(circle at 50% 45%, #fff 0 22%, #f1e3e6 23% 40%, #ece9f3 41%); }
+.tg__btn { padding: 0.6em; border-radius: 0.7em; background: var(--blue); color: #fff; text-align: center; font-weight: 500; }
+
+/* 04 ИИ */
+.ui-ai { padding: 1em; display: grid; gap: 0.7em; }
+.ai__q { justify-self: end; padding: 0.55em 0.8em; border-radius: 1em 1em 0.3em 1em; background: #eef0ff; }
+.ai__a { display: flex; gap: 0.6em; }
+.ai__star { flex: none; width: 2em; height: 2em; border-radius: 0.6em; display: grid; place-items: center; background: var(--blue); color: #fff; font-style: normal; }
+.ai__flow { display: flex; align-items: center; gap: 0.4em; padding-top: 0.7em; border-top: 1px solid var(--line); color: #6b6c78; font-size: 0.9em; }
+.ai__flow span { padding: 0.35em 0.6em; border-radius: 0.5em; background: #f3f4f8; }
+.ai__flow .is-ai { background: var(--blue); color: #fff; }
+
+/* 05 Заказ */
+.ui-order { padding: 0.8em; display: grid; gap: 0.7em; background: #f7f8fc; }
+.ord__push { display: flex; gap: 0.7em; align-items: center; padding: 0.8em; border-radius: 0.9em; background: #fff; box-shadow: 0 10px 24px -16px rgba(20, 24, 80, 0.4); }
+.ord__push i { font-style: normal; font-size: 1.4em; }
+.ord__push b { display: block; font-weight: 600; }
+.ord__push small, .ord__stats small { color: #6b6c78; }
+.ord__stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; }
+.ord__stats > div { display: grid; gap: 0.2em; padding: 0.7em; border-radius: 0.8em; background: #fff; }
+.ord__stats b { font-size: 1.4em; font-weight: 600; }
+.ord__stats em { font-style: normal; color: #1b9a4a; font-size: 0.9em; }
+
+/* 06 Парсер */
+.tb__head { display: flex; justify-content: space-between; align-items: baseline; padding: 0.8em 0.9em; border-bottom: 1px solid var(--line); }
+.tb__head b { font-weight: 600; }
+.tb__head small { color: #6b6c78; }
+.tb__row { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr 0.9fr; padding: 0.55em 0.9em; border-bottom: 1px solid var(--line); }
+.tb__row:last-child { border-bottom: 0; }
+.tb__row--h { color: #6b6c78; font-size: 0.9em; }
+.tb__row span:last-child { justify-self: start; padding: 0.1em 0.5em; border-radius: 0.4em; font-size: 0.9em; }
+.tb__row .ok { background: #e3f6e8; color: #1b7a3c; }
+.tb__row .hi { background: #fff1d6; color: #9a6400; }
+.tb__row .eq { background: #f0f1f5; color: #6b6c78; }
+
+/* 07 Дизайн */
+
+/* ---------- Сочность: фокус, рассказчик, слова ---------- */
+.jr__w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.jr__w > span { display: inline-block; translate: 0 105%; transition: translate 0.7s var(--ease) var(--wi, 0s); }
+.jr__node.is-on .jr__w > span, .jr__now.is-play .jr__w > span { translate: 0 0; }
+/* «что получает бизнес» — синий маркер проезжает под текстом после того, как слова встали */
+.jr__do { font-size: clamp(17px, 1.3vw, 24px); }
+
+/* Фокус: текущий шаг яркий и чуть крупнее, пройденные приглушены */
+.jr__node { transition: opacity 0.7s var(--ease), translate 0.9s var(--ease), scale 0.9s var(--ease), filter 0.7s; }
+.jr.is-focus .jr__node.is-on:not(.is-active) { opacity: 0.38; filter: saturate(0.4); }
+.jr__node.is-active { scale: 1.04; z-index: 2; }
+.jr__node.is-active .ui { box-shadow: 0 0 0 2px var(--blue), 0 30px 60px -30px rgba(39, 51, 255, 0.55); }
