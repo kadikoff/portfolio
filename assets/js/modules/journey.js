@@ -289,14 +289,26 @@
     const SUMW = W.reduce((a, b) => a + b, 0);
     let q = 0, dragOn = false, free = false, fPhi = 0, fVel = 0, curPhi = 0, lastX = 0, lastT = 0;
     globe.addEventListener('mousedown', e => e.preventDefault());   // не выделять текст и линию
-    globe.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || mobile()) return;
+    // мышь — сразу берём шар; палец — только если повели вбок (вертикальный свайп листает шаги)
+    let pend = null;
+    const grab = e => {
       if (!free) { free = true; fPhi = curPhi; }
       dragOn = true; fVel = 0; lastX = e.clientX; lastT = performance.now();
-      globe.setPointerCapture(e.pointerId); sec.classList.add('is-drag'); e.preventDefault();
+      try { globe.setPointerCapture(e.pointerId); } catch (_) {}
+      sec.classList.add('is-drag');
       const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
+    };
+    globe.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') { if (e.button !== 0 || mobile()) return; grab(e); e.preventDefault(); return; }
+      pend = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
     globe.addEventListener('pointermove', e => {
+      if (pend && e.pointerId === pend.id) {
+        const dx = e.clientX - pend.x, dy = e.clientY - pend.y;
+        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { pend = null; grab(e); lastX = e.clientX; }
+        else if (Math.abs(dy) > 10) pend = null;
+        return;
+      }
       if (!dragOn) return;
       const now = performance.now(), d = (e.clientX - lastX) / R;   // шар идёт ровно за мышью
       fPhi += d;
@@ -308,8 +320,9 @@
       dragOn = false; sec.classList.remove('is-drag'); sec.classList.add('was-dragged');
       if (performance.now() - lastT > 80) fVel = 0;                 // мышь остановили перед отпусканием — без броска
     };
-    globe.addEventListener('pointerup', release);
-    globe.addEventListener('pointercancel', release);
+    globe.addEventListener('pointerup', () => { pend = null; release(); });
+    globe.addEventListener('pointercancel', () => { pend = null; release(); });
+    SR.jrDragging = () => dragOn || !!pend;
     // положение линии на пути по повороту шара (обратное к формуле phi ниже), 0…N по кругу
     const freeF = () => { const F = (FRONT + 0.5 * CREEP * STEP - fPhi) / STEP; return ((F % N) + N) % N; };
     // выход из свободного режима: страница встаёт туда, где сейчас линия
@@ -460,21 +473,26 @@
     // телефон: свайп = шаг; пока режим включён, страница пальцем не листается (touch-action: none)
     // шаг срабатывает уже на ходу, когда палец прошёл 40 px (как на ПК: чуть сдвинул — дальше само); короткий быстрый
     // взмах (> 20 px) — по отпусканию. Одно касание — не больше одного шага
-    let tY = 0, tT = 0, tUsed = false, tDown = false;
-    const tStart = e => { tDown = true; tUsed = !ST.on; tY = e.touches[0].clientY; tT = performance.now(); };
+    let tY = 0, tX = 0, tT = 0, tUsed = false, tDown = false;
+    const tStart = e => { tDown = true; tUsed = !ST.on; tY = e.touches[0].clientY; tX = e.touches[0].clientX; tT = performance.now(); };
     const tMove = e => {
       if (!ST.on) return;
       if (e.cancelable) e.preventDefault();
-      if (tUsed) return;
-      const dy = tY - e.touches[0].clientY;
-      if (Math.abs(dy) >= 40) { tUsed = true; command(Math.sign(dy)); }
+      if (tUsed || dragOn) return;
+      const dy = tY - e.touches[0].clientY, dx = e.touches[0].clientX - tX;
+      if (Math.abs(dx) > Math.abs(dy)) return;                        // повели вбок — это кручение шара, не шаг
+      if (Math.abs(dy) >= 40) {
+        tUsed = true;
+        if (free) { leaveFree(); return; }                            // шар крутили пальцем — встаём на шаг, где линия
+        command(Math.sign(dy));
+      }
     };
     const tEnd = e => {
       tDown = false;
-      if (!ST.on || tUsed) return;
+      if (!ST.on || tUsed || dragOn) return;
       tUsed = true;
-      const dy = tY - e.changedTouches[0].clientY, v = Math.abs(dy) / Math.max(1, performance.now() - tT);
-      if (Math.abs(dy) > 20 && v > 0.4) command(Math.sign(dy));
+      const dy = tY - e.changedTouches[0].clientY, dx = e.changedTouches[0].clientX - tX, v = Math.abs(dy) / Math.max(1, performance.now() - tT);
+      if (Math.abs(dy) > 20 && Math.abs(dy) > Math.abs(dx) && v > 0.4) { if (free) leaveFree(); else command(Math.sign(dy)); }
     };
     // и на document, и на window: Safari надёжнее отменяет прокрутку пальцем со слушателя на document
     document.addEventListener('touchstart', tStart, { passive: true });
