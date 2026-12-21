@@ -458,14 +458,30 @@
       else if (/^(Home|End)$/.test(e.key)) stopMode(true);
     });
     // телефон: свайп = шаг; пока режим включён, страница пальцем не листается (touch-action: none)
-    let tY = 0, tT = 0, tOn = false;
-    window.addEventListener('touchstart', e => { tOn = ST.on; tY = e.touches[0].clientY; tT = performance.now(); }, { passive: true });
-    window.addEventListener('touchmove', e => { if (ST.on && e.cancelable) e.preventDefault(); }, { passive: false });
-    window.addEventListener('touchend', e => {
-      if (!ST.on || !tOn) return;
+    // шаг срабатывает уже на ходу, когда палец прошёл 40 px (как на ПК: чуть сдвинул — дальше само); короткий быстрый
+    // взмах (> 20 px) — по отпусканию. Одно касание — не больше одного шага
+    let tY = 0, tT = 0, tUsed = false, tDown = false;
+    const tStart = e => { tDown = true; tUsed = !ST.on; tY = e.touches[0].clientY; tT = performance.now(); };
+    const tMove = e => {
+      if (!ST.on) return;
+      if (e.cancelable) e.preventDefault();
+      if (tUsed) return;
+      const dy = tY - e.touches[0].clientY;
+      if (Math.abs(dy) >= 40) { tUsed = true; command(Math.sign(dy)); }
+    };
+    const tEnd = e => {
+      tDown = false;
+      if (!ST.on || tUsed) return;
+      tUsed = true;
       const dy = tY - e.changedTouches[0].clientY, v = Math.abs(dy) / Math.max(1, performance.now() - tT);
-      if (Math.abs(dy) > 45 || (Math.abs(dy) > 20 && v > 0.5)) command(Math.sign(dy));
-    }, { passive: true });
+      if (Math.abs(dy) > 20 && v > 0.4) command(Math.sign(dy));
+    };
+    // и на document, и на window: Safari надёжнее отменяет прокрутку пальцем со слушателя на document
+    document.addEventListener('touchstart', tStart, { passive: true });
+    document.addEventListener('touchmove', tMove, { passive: false });
+    window.addEventListener('touchmove', e => { if (ST.on && e.cancelable) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchend', tEnd, { passive: true });
+    document.addEventListener('touchcancel', () => { tDown = false; }, { passive: true });
 
     SR.loop.add(() => {
       const now = performance.now(), z = zone(), y = window.scrollY;
@@ -490,9 +506,9 @@
       }
       // режим включён: прокрутку сдвинул кто-то другой (кнопка, якорь, скроллбар) — отпускаем
       if (Math.abs(y - ST.lastY) > 3 || (SR.smooth.enabled && Math.abs(SR.smooth.target - y) > 3)) {
-        // сразу после входа палец ещё ведёт страницу (touch-action меняется только для нового касания) — держим на месте
-        if (now < ST.grabUntil) { setY(ST.lastY); return; }
-        stopMode(true); return;
+        // телефон: палец или инерция всё-таки сдвинули страницу (браузер не дал отменить прокрутку) — режим не выключаем,
+        // а возвращаем страницу на место. Выпускают из режима только кнопки и якоря (слушатель click выше)
+        if (!(SR.env.touch || now < ST.grabUntil)) { stopMode(true); return; }
       }
       if (!ST.tw) { setY(yOf(STOPS[ST.idx])); return; }
       const tw = ST.tw, dt = (now - (tw.last || tw.t0)) / 1000;
