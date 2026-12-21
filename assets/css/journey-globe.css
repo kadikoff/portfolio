@@ -165,6 +165,8 @@
   .jg__head::after { width: 34px; height: 34px; }
   /* заголовок в начале, карточка шага и финал — в зоне под шаром */
   .jr__center, .jr__end, .jr__node { left: 0; width: 100%; top: var(--mid); }
+  /* карточка шага — внизу, сразу над кнопками (у всех блоков одна высота, поэтому верх тоже на одной линии) */
+  .jr__node { top: calc(100% - var(--bot) - 6px); --ny: -100%; }
   .jr__title { font-size: 32px; }
   .jr__sub { margin-top: 12px; font-size: 14px; }
   .jr__legend { font-size: 13px; }

@@ -250,17 +250,19 @@
       const h = Math.max(...nodes.map(n => n.offsetHeight));
       nodes.forEach(n => { n.style.height = h + 'px'; });
     };
-    // ПК: на вступлении кнопки стоят справа под заголовком, при прокрутке их «засасывает» под шар —
+    // На вступлении кнопки стоят под заголовком (ПК — справа от шара, телефон — под шаром), при прокрутке их «засасывает» под шар —
     // летят с ускорением и вытягиваются по направлению полёта, вторая чуть отстаёт; на месте встают ровно
     const pills = Array.from(document.querySelectorAll('#jrActions .pill')), legendEl = sec.querySelector('.jr__legend');
     let flyD = null, flyT = -1;
     const measureFly = () => {
       pills.forEach(el => { el.style.transform = ''; });
       flyT = -1;
-      if (mobile() || SR.env.reduced) { flyD = null; return; }
+      if (SR.env.reduced) { flyD = null; return; }
+      // легенду меряем без сдвига «ухода» заголовка, иначе при перезагрузке посреди блока старт съезжает
       const lg = legendEl.getBoundingClientRect(), b0 = pills[0].getBoundingClientRect();
-      // все кнопки едут одним сдвигом: левый край первой — под левым краем легенды
-      flyD = { x: lg.left - b0.left, y: lg.bottom + 36 - b0.top };
+      const off = sec.classList.contains('is-focus') || sec.classList.contains('is-done') ? -40 : 0;
+      // левый край первой кнопки — под левым краем легенды (на телефоне ближе к тексту)
+      flyD = { x: lg.left - b0.left, y: lg.bottom - off + (mobile() ? 28 : 36) - b0.top };
       flyD.a = Math.atan2(flyD.y, flyD.x);
     };
     const fly = t => {
@@ -355,7 +357,7 @@
         o *= 1 - fade;
         if (o <= 0.002) { if (n._vis !== false) { n.style.visibility = 'hidden'; n._vis = false; } return; }
         if (n._vis !== true) { n.style.visibility = ''; n._vis = true; }
-        n.style.transform = `translateY(calc(-50% + ${y.toFixed(1)}px)) rotateX(${rot.toFixed(2)}deg)`;
+        n.style.transform = `translateY(calc(var(--ny, -50%) + ${y.toFixed(1)}px)) rotateX(${rot.toFixed(2)}deg)`;
         n.style.opacity = o.toFixed(3);
       });
     };
