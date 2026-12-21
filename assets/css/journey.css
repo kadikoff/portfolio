@@ -1,7 +1,7 @@
 /* ===== Путь клиента: петля с «артефактами» работы, появляются при прокрутке =====
    Логика: 01 находят на картах → 02 сайт → 03 бот → 04 ИИ → 05 заказ → 06 парсер → 07 дизайн → снова 01.
    Прогресс считает journey.js и ставит каждому .jr__node класс is-on и переменную --p (0…1 — внутренняя анимация). */
-.jr { height: 1160vh; position: relative; }   /* шар: 8 шагов с медленной сменой карточек, шаг 02 (фильм) длиннее */
+.jr { height: 820vh; position: relative; }   /* шар: вступление, 8 карточек (≈ 65vh прокрутки на смену), финал */
 .jr__sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 70px var(--edge) 30px; }
 .jr__stage { position: relative; width: 100%; height: min(100%, 52vw); }
 

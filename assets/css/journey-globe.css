@@ -89,7 +89,16 @@
     transition: opacity 0.6s var(--ease), translate 0.8s var(--ease), filter 0.6s;
   }
   .jr__center { opacity: 1; filter: none; translate: 0 -50%; }
-  .jr.is-focus .jr__center, .jr.is-done .jr__center { opacity: 0; translate: 0 calc(-50% - 40px); filter: blur(6px); }
+  /* заголовок не исчезает: при прокрутке уезжает наверх и остаётся там, подзаголовок и легенда растворяются (journey.js, dock) */
+  .jr__center { z-index: 4; transition: none; }
+  .jr__title { transform-origin: 0 0; will-change: transform; }
+  /* барабан карточек: та же перспектива, что у сцены; когда заголовок наверху — карточки под ним растворяются маской
+     (прозрачностью, фон и разводы от курсора остаются видны) */
+  .jr__drum { position: absolute; inset: 0; perspective: inherit; perspective-origin: inherit; pointer-events: none; }
+  .jr__drum.is-masked {
+    -webkit-mask-image: linear-gradient(rgba(0, 0, 0, calc(1 - var(--vk, 0))) var(--va, 0px), #000 var(--vb, 0px));
+    mask-image: linear-gradient(rgba(0, 0, 0, calc(1 - var(--vk, 0))) var(--va, 0px), #000 var(--vb, 0px));
+  }
   .jr__title { font-size: clamp(40px, 4.4vw, 84px); }
   .jr__sub { max-width: 28em; }
   .jr__legend { justify-content: flex-start; }
@@ -142,7 +151,7 @@
 /* ===== Телефон: шар сверху, карточки шагов под ним, кнопки внизу ===== */
 @media (max-width: 900px) and (min-height: 501px) {
   .jr {
-    height: 960vh;
+    height: 645vh;
     --gl: clamp(140px, 29svh, 260px);                 /* диаметр шара */
     --top: 72px; --bot: 74px;                         /* место под шапку и под кнопки */
     --nvw: 26px;                                      /* место под индикатор шагов слева */

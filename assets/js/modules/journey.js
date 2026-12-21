@@ -159,20 +159,17 @@
       if (ci !== lastCap) { lastCap = ci; capN.textContent = (ci + 1) + ' / 4'; cap.innerHTML = CAPS[ci]; }
     };
 
-    /* ---------- Раскладка прокрутки ---------- */
-    // доли прокрутки: вступление, 8 шагов (02 с фильмом — длиннее), финал — круг замыкается
-    // шаг = появление (T_IN: шар доворачивается, карточка приезжает сверху, прошлая уезжает вниз) + стоянка (HOLD: карточка
-    // стоит, на ней по прокрутке выполняется действие). На шаге 02 стоянка — это фильм.
+    /* ---------- Раскладка прокрутки ----------
+       Обычная прокрутка, без перехвата: всё идёт ровно за колесом или пальцем. Единица U — одна смена карточки.
+       Вступление (INTRO: кнопки улетают под шар) → 8 карточек, карточка i стоит спереди при U = INTRO + i + 1 →
+       финал (OUT_A: круг замыкается, «08 → 01»). Когда прокрутка остановилась, барабан доворачивается к ближайшей остановке. */
     const FI = Math.max(0, nodes.findIndex(n => n.querySelector('#nfcFilm')));   // шаг с фильмом про NFC
-    const T_IN = 1.3, HOLD = nodes.map((_, i) => i === FI ? 3.4 : 0.9);
-    // вступление: сначала стоянка HOLD0 — заголовок и кнопки стоят, лёгкий случайный скролл ничего не сдвигает; потом кнопки летят под шар
-    const HOLD0 = 0.8, INTRO = HOLD0 + 0.6, OUT_A = 1.1, HOLD1 = 0.8, OUTRO = OUT_A + HOLD1,   // финал: замыкание круга, потом стоянка HOLD1 — «08 → 01» держится, блок не уезжает от лёгкого скролла
-    W = HOLD.map(h => T_IN + h);
-    const RHO = W.map(w => T_IN / w);                                   // доля шага на появление
-    const TOTAL = INTRO + W.reduce((a, b) => a + b, 0) + OUTRO;
+    const HOLD0 = 0.12, INTRO = 1.6, OUT_A = 1, HOLD1 = 0.25;
+    const TOTAL = INTRO + N + OUT_A + HOLD1;
+    const STOPS = [0, ...nodes.map((_, i) => INTRO + i + 1), INTRO + N + OUT_A];
     const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     const cl01 = t => Math.min(1, Math.max(0, t));
-    SR.jrFilmAt = fs => (INTRO + W.slice(0, FI).reduce((a, b) => a + b, 0) + W[FI] * (RHO[FI] + fs * 0.95 * (1 - RHO[FI]))) / TOTAL;   // для проверки кадров фильма
+    SR.jrFilmAt = () => (INTRO + FI + 1) / TOTAL;   // для проверки
 
     let active = -2, planted = -1, done = null;
     const setActive = a => {
@@ -190,14 +187,12 @@
 
     /* ---------- Индикатор шагов справа ---------- */
     const navTrack = document.getElementById('jrNavTrack'), navFill = document.getElementById('jrNavFill'), navN = document.getElementById('jrNavN');
-    // куда прокрутить, чтобы шаг i был открыт целиком (шар довернулся, карточка на месте)
-    const stepQ = i => (INTRO + W.slice(0, i).reduce((a, b) => a + b, 0) + W[i] * Math.min(0.95, RHO[i] * 1.05)) / TOTAL;
     const navB = nodes.map((n, i) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'jr__nav-b'; b.style.setProperty('--y', (i / (N - 1) * 100) + '%');
       b.setAttribute('aria-label', n._tag);
       b.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span><i></i>`;
-      b.addEventListener('click', () => SR.jrGo ? SR.jrGo(i + 1) : SR.smooth.to(sec.getBoundingClientRect().top + window.scrollY + stepQ(i) * (sec.offsetHeight - SR.env.vh)));
+      b.addEventListener('click', () => goU(STOPS[i + 1]));
       navTrack.appendChild(b);
       return b;
     });
@@ -217,6 +212,9 @@
     // заголовок подбирается по длине самого длинного, чтобы все влезли в строку, а высота блоков одна — по самому высокому:
     // так верх карточки у всех шагов на одной линии
     const stageEl = document.getElementById('jrStage'), stickyEl = sec.querySelector('.jr__sticky'), ballEl = globe.querySelector('.jg__ball'), navEl = document.getElementById('jrNav');
+    // карточки — в отдельной обёртке-барабане (своя перспектива и маска сверху)
+    const drumEl = document.createElement('div'); drumEl.className = 'jr__drum';
+    nodes[0].before(drumEl); nodes.forEach(n => drumEl.appendChild(n));
     const dos = nodes.map(n => n.querySelector('.jr__do'));
     const setW = w => {
       stageEl.style.setProperty('--uiw', w.toFixed(0) + 'px');
@@ -262,7 +260,7 @@
       if (SR.env.reduced) { flyD = null; return; }
       // легенду меряем без сдвига «ухода» заголовка, иначе при перезагрузке посреди блока старт съезжает
       const lg = legendEl.getBoundingClientRect(), b0 = pills[0].getBoundingClientRect();
-      const off = sec.classList.contains('is-focus') || sec.classList.contains('is-done') ? -40 : 0;
+      const off = 0;
       // левый край первой кнопки — под левым краем легенды (на телефоне ближе к тексту)
       flyD = { x: lg.left - b0.left, y: lg.bottom - off + (mobile() ? 28 : 36) - b0.top };
       flyD.a = Math.atan2(flyD.y, flyD.x);
@@ -273,13 +271,47 @@
       pills.forEach((el, i) => {
         const u = cl01((t - i * 0.1) / 0.9);
         if (u >= 1) { el.style.transform = ''; return; }
-        const e = u * u * (1.6 - 0.6 * u);                // разгон к шару, как будто тянет
-        const k = Math.sin(Math.PI * Math.pow(u, 1.3));   // растяжение: сильнее всего на середине пути
+        const e = 0.5 - 0.5 * Math.cos(Math.PI * u);      // разгон до середины пути, потом плавное торможение
+        const k = Math.sin(Math.PI * u);                  // лёгкое растяжение: сильнее всего на середине пути
         const ang = (flyD.a * 180 / Math.PI).toFixed(2);
-        el.style.transform = `translate(${(flyD.x * (1 - e)).toFixed(1)}px, ${(flyD.y * (1 - e)).toFixed(1)}px) rotate(${ang}deg) scale(${(1 + 0.24 * k).toFixed(3)}, ${(1 - 0.16 * k).toFixed(3)}) rotate(${-ang}deg)`;
+        el.style.transform = `translate(${(flyD.x * (1 - e)).toFixed(1)}px, ${(flyD.y * (1 - e)).toFixed(1)}px) rotate(${ang}deg) scale(${(1 + 0.12 * k).toFixed(3)}, ${(1 - 0.08 * k).toFixed(3)}) rotate(${-ang}deg)`;
       });
     };
-    const sizeAll = () => { size(); uiWidth(); measureFly(); };
+    // Заголовок раздела при прокрутке уезжает наверх, уменьшается и остаётся там, пока крутятся карточки;
+    // подзаголовок и легенда растворяются (вверх, размываясь). Карточки под заголовком растворяются маской барабана
+    // (прозрачность, а не заливка цветом фона — сквозь неё видны разводы от курсора)
+    const titleEl = sec.querySelector('.jr__title'), fadeEls = [sec.querySelector('.jr__sub'), legendEl];
+    const centerEl = sec.querySelector('.jr__center'), tagEl = nodes[0].querySelector('.jr__tag');
+    let dock = null, dockK = -1;
+    const measureDock = () => {
+      titleEl.style.transform = ''; fadeEls.forEach(el => { el.style.cssText = ''; });
+      dockK = -1;
+      const tr = titleEl.getBoundingClientRect(), st = stickyEl.getBoundingClientRect(), sg = stageEl.getBoundingClientRect();
+      const m = mobile(), top = m ? 80 : 96;                       // куда встаёт заголовок (от верха экрана, под шапкой)
+      const sc = (m ? 21 : 30) / parseFloat(getComputedStyle(titleEl).fontSize);
+      dock = { dy: top - (tr.top - st.top), sc };
+      // по горизонтали — на одну вертикаль с левым краем карточек
+      dock.dx = (nodes[0].offsetLeft + tagEl.offsetLeft) - (centerEl.offsetLeft + titleEl.offsetLeft);
+      const bot = top + tr.height * sc - (sg.top - st.top);         // низ заголовка от верха барабана
+      drumEl.style.setProperty('--va', (bot - 6).toFixed(0) + 'px');
+      drumEl.style.setProperty('--vb', (bot + 64).toFixed(0) + 'px');
+    };
+    const applyDock = k => {
+      if (!dock || Math.abs(k - dockK) < 0.001) return;
+      dockK = k;
+      titleEl.style.transform = k ? `translate3d(${(dock.dx * k).toFixed(1)}px, ${(dock.dy * k).toFixed(1)}px, 0) scale(${(1 - (1 - dock.sc) * k).toFixed(4)})` : '';
+      const o = cl01(1 - k * 1.15);
+      fadeEls.forEach(el => {
+        el.style.opacity = o.toFixed(3);
+        el.style.transform = k ? `translateY(${(-28 * k).toFixed(1)}px)` : '';
+        el.style.filter = k > 0 && o > 0 ? `blur(${(k * 8).toFixed(1)}px)` : '';
+        el.style.visibility = o > 0 ? '' : 'hidden';
+      });
+      const vk = cl01((k - 0.3) / 0.7);
+      drumEl.style.setProperty('--vk', vk.toFixed(3));
+      drumEl.classList.toggle('is-masked', vk > 0);
+    };
+    const sizeAll = () => { size(); uiWidth(); measureDock(); measureFly(); };
     sizeAll();
     if (document.fonts) document.fonts.ready.then(sizeAll);
     let rt; window.addEventListener('sr:resize', () => { clearTimeout(rt); rt = setTimeout(sizeAll, 150); });
@@ -288,8 +320,28 @@
        Линия на шаре работает как таймлайн: где она сейчас, тот шаг и показан справа.
        Как только снова крутят колесо (или жмут клавиши, или кликают по шкале) — страница встаёт ровно туда,
        где остановили шар, и дальше всё идёт по прокрутке. ---------- */
-    const SUMW = W.reduce((a, b) => a + b, 0);
-    let q = 0, dragOn = false, free = false, fPhi = 0, fVel = 0, curPhi = 0, lastX = 0, lastT = 0;
+    const zone = () => { const top = sec.getBoundingClientRect().top + window.scrollY; return { top, len: Math.max(sec.offsetHeight - SR.env.vh, 1) }; };
+    const yOf = U => { const z = zone(); return z.top + U / TOTAL * z.len; };
+    const goU = U => SR.smooth.to(yOf(U));
+    // доводка: своя плавная анимация — разгон до середины, затем торможение (а не резкий старт, как у обычной плавной прокрутки)
+    let snapTw = null;
+    const snapTo = U => {
+      const y0 = window.scrollY, y1 = yOf(U), dU = Math.abs(U - (y0 - zone().top) / zone().len * TOTAL);
+      snapTw = { y0, y1, t0: performance.now(), dur: SR.env.reduced ? 1 : Math.min(1300, 550 + 420 * dU) };
+    };
+    // доводку прервали (колесо, палец, клавиша) — следующее движение считаем от того места, где она остановилась
+    const stopSnap = () => { if (!snapTw) return; snapTw = null; const z = zone(); fromU = (window.scrollY - z.top) / z.len * TOTAL; };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => window.addEventListener(ev, stopSnap, { capture: true, passive: true }));
+    SR.loop.add(() => {
+      if (!snapTw) return;
+      const k = Math.min(1, (performance.now() - snapTw.t0) / snapTw.dur), e = 0.5 - 0.5 * Math.cos(Math.PI * k);
+      const y = snapTw.y0 + (snapTw.y1 - snapTw.y0) * e;
+      window.scrollTo(0, y);
+      if (SR.smooth.enabled) SR.smooth.y = SR.smooth.target = y;
+      if (k >= 1) snapTw = null;
+    });
+    SR.jrGo = k => goU(STOPS[Math.max(0, Math.min(STOPS.length - 1, k))]);
+    let dragOn = false, free = false, fPhi = 0, fVel = 0, curPhi = 0, lastX = 0, lastT = 0;
     globe.addEventListener('mousedown', e => e.preventDefault());   // не выделять текст и линию
     // мышь — сразу берём шар; палец — только если повели вбок (вертикальный свайп листает шаги)
     let pend = null;
@@ -326,241 +378,55 @@
     globe.addEventListener('pointercancel', () => { pend = null; release(); });
     SR.jrDragging = () => dragOn || !!pend;
     // положение линии на пути по повороту шара (обратное к формуле phi ниже), 0…N по кругу
-    const freeF = () => { const F = (FRONT + 0.5 * CREEP * STEP - fPhi) / STEP; return ((F % N) + N) % N; };
+    const freeF = () => { const F = (FRONT - fPhi) / STEP; return ((F % N) + N) % N; };
     // выход из свободного режима: страница встаёт туда, где сейчас линия
     const leaveFree = () => {
       if (!free) return;
       free = false; fVel = 0; dragOn = false; sec.classList.remove('is-drag');
-      const F = freeF(), a = Math.floor(F), fr = F - a;
-      const start = INTRO + W.slice(0, a).reduce((x, y) => x + y, 0);
-      let U;
-      if (fr <= CREEP) U = start + T_IN + fr / CREEP * HOLD[a];
-      else { const k = (fr - CREEP) / (1 - CREEP); U = a + 1 < N ? start + W[a] + k * T_IN : INTRO + SUMW + k * 0.7 * OUT_A; }
-      q = U / TOTAL;
-      window.scrollTo(0, sec.getBoundingClientRect().top + window.scrollY + q * (sec.offsetHeight - SR.env.vh));
-      if (SR.jrSnap) SR.jrSnap();
+      const F = freeF();
+      const U = F <= N - 1 ? INTRO + 1 + Math.round(F) : INTRO + N + (F - (N - 1)) * OUT_A;
+      const y = yOf(U);
+      window.scrollTo(0, y);
+      if (SR.smooth.enabled) SR.smooth.y = SR.smooth.target = y;
     };
     window.addEventListener('wheel', leaveFree, { capture: true, passive: true });
+    window.addEventListener('touchstart', e => { if (free && !e.target.closest('.jg')) leaveFree(); }, { capture: true, passive: true });
     window.addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) leaveFree(); }, true);
     navTrack.addEventListener('click', () => { free = false; fVel = 0; }, true);
 
-    /* ---------- Пошаговый режим: один жест — один шаг, дальше всё идёт само ----------
-       Кадр по-прежнему считается от прокрутки, но внутри блока прокручивает не человек, а скрипт: от остановки к остановке
-       с заданной скоростью (переход ~0,9 с, действия на карточке ~0,75 с, фильм NFC ~8 с). Колесо, тачпад, свайп и клавиши
-       внутри блока только дают команду «вперёд/назад». Защита от случайностей:
-       · мёртвая зона — лёгкое касание (< 30 px колеса, < 45 px пальцем) ничего не делает;
-       · инерция тачпада от того же жеста гасится — новый шаг только от нового движения;
-       · пока идёт переход, команды не принимаются (блокировка ~1,2 с; фильм — первые 2 с);
-       · жест во время фильма не перелистывает, а доматывает фильм до конца за 1 с.
-       «Пропустить», «Смотреть списком», якоря и скроллбар выводят из режима. */
-    const STOPS = (() => {
-      const st = [0];
-      for (let i = 0; i < N; i++) st.push(i === FI ? SR.jrFilmAt(1) * TOTAL : INTRO + W.slice(0, i).reduce((a, b) => a + b, 0) + W[i] * 0.97);
-      st.push(INTRO + SUMW + OUT_A);
-      return st;
-    })();
-    const LAST = STOPS.length - 1;
-    // границы участков прокрутки и сколько секунд идёт каждый участок вперёд
-    const SEGS = (() => {
-      const g = [[0, HOLD0, 0.15, 0], [HOLD0, INTRO, 0.8, 1]];
-      let u = INTRO;
-      for (let i = 0; i < N; i++) {
-        g.push([u, u + T_IN, 0.9, 1]);
-        g.push([u + T_IN, u + W[i], i === FI ? 8 / 0.95 : 0.85, 0]);   // стоянка целиком: действия ~0,75 с, фильм ~8 с
-        u += W[i];
+    /* ---------- Доводка: прокрутка остановилась между карточками — барабан мягко встаёт на ближайшую ---------- */
+    let touching = false, lastY = -1, movedAt = 0, snapped = false, fromU = 0;
+    document.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+    document.addEventListener('touchend', () => { touching = false; movedAt = performance.now(); }, { passive: true });
+    document.addEventListener('touchcancel', () => { touching = false; }, { passive: true });
+    const snapCheck = (now, U) => {
+      const y = window.scrollY;
+      if (y !== lastY) { lastY = y; movedAt = now; snapped = false; return; }
+      if (snapTw || snapped || touching || free || dragOn || now - movedAt < 160) return;
+      if (SR.smooth.enabled && Math.abs(SR.smooth.target - y) > 1) return;
+      snapped = true;
+      if (U <= 0 || U >= TOTAL) { fromU = Math.min(TOTAL, Math.max(0, U)); return; }
+      // по направлению движения: сдвинули хоть на 12 % — едем к следующей остановке в ту же сторону, иначе обратно
+      const dir = Math.sign(U - fromU);
+      let k = 0; STOPS.forEach((v, i) => { if (Math.abs(v - U) < Math.abs(STOPS[k] - U)) k = i; });
+      if (dir && Math.abs(U - fromU) > 0.12) {
+        const nxt = dir > 0 ? STOPS.findIndex(v => v > fromU + 0.05) : STOPS.length - 1 - [...STOPS].reverse().findIndex(v => v < fromU - 0.05);
+        if (nxt >= 0 && nxt < STOPS.length && (dir > 0 ? STOPS[nxt] >= U - 0.5 : STOPS[nxt] <= U + 0.5)) k = nxt;
       }
-      g.push([u, u + OUT_A, 1.3, 1], [u + OUT_A, TOTAL, 0.25, 0]);
-      return g;
-    })();
-    const zone = () => { const top = sec.getBoundingClientRect().top + window.scrollY; return { top, len: sec.offsetHeight - SR.env.vh }; };
-    const yOf = U => { const z = zone(); return z.top + U / TOTAL * z.len; };
-    const nearest = () => { const z = zone(), U = (window.scrollY - z.top) / z.len * TOTAL; let k = 0; STOPS.forEach((v, i) => { if (Math.abs(v - U) < Math.abs(STOPS[k] - U)) k = i; }); return k; };
-    const RED = SR.env.reduced;
-    let gAcc = 0, gLast = 0, gUsed = false, gPrev = 0;   // текущий жест колеса/тачпада
-    const ST = { on: false, idx: 0, tw: null, lockUntil: 0, bypass: false, lastY: window.scrollY };
-    const html = document.documentElement;
-    const setTouchLock = v => { if (SR.env.touch) html.style.touchAction = v ? 'none' : ''; };
-    const setY = y => {
-      window.scrollTo(0, y);
-      if (SR.smooth.enabled) { SR.smooth.y = SR.smooth.target = y; }
-      ST.lastY = window.scrollY;
+      if (Math.abs(STOPS[k] - U) > 0.01) snapTo(STOPS[k]);
+      fromU = Math.abs(STOPS[k] - U) > 0.01 ? STOPS[k] : U;   // отсюда считаем следующее движение (к этой остановке уже едем)
     };
-    // твин по участкам: от U0 до U1; вперёд — по скоростям SEGS, назад — ровно за back секунд
-    const tween = (U0, U1, opt = {}) => {
-      const parts = [];
-      if (U1 >= U0 && !opt.dur) {
-        SEGS.forEach(([a, b, d, e]) => { const lo = Math.max(a, U0), hi = Math.min(b, U1); if (hi > lo + 1e-6) parts.push([lo, hi, d * (hi - lo) / (b - a), e]); });
-      } else parts.push([U0, U1, opt.dur || 0.8, 1]);
-      if (RED) parts.forEach(p => { p[2] = 0.001; });
-      const total = parts.reduce((a, p) => a + p[2], 0);
-      ST.tw = { parts, t0: performance.now(), total, done: opt.done, speed: 1, el: 0 };
-      return total;
-    };
-    const stepTo = (k, opt = {}) => {
-      const now = performance.now();
-      const from = ST.tw ? ST.cur : STOPS[ST.idx];
-      const fwd = k > ST.idx;
-      const total = tween(from, STOPS[k], fwd && k === ST.idx + 1 ? {} : { dur: opt.dur || (fwd ? 1.1 : 0.8) });
-      // блокировка: переход и основные действия; у фильма — первые 2 с
-      let lock = fwd && k === ST.idx + 1 ? Math.min(total, (k - 1 === FI ? 0.9 + 2 : 1.2)) : total;
-      if (RED) lock = 0.3;
-      ST.lockUntil = now + lock * 1000;
-      ST.film = fwd && k - 1 === FI && k === ST.idx + 1;
-      ST.idx = k;
-    };
-    const engage = k => {
-      ST.on = true; ST.bypass = false; setTouchLock(true); ST.grabUntil = performance.now() + (SR.env.touch ? 900 : 0); ST.lastY = window.scrollY;
-      gUsed = true; gLast = performance.now();   // остаток жеста, которым въехали в блок, шаг не листает
-      ST.idx = k; ST.tw = null; ST.cur = STOPS[k];
-      tween((window.scrollY - zone().top) / zone().len * TOTAL, STOPS[k], { dur: 0.45 });
-      ST.lockUntil = performance.now() + 450;
-    };
-    const stopMode = (bypass) => { ST.on = false; ST.tw = null; ST.bypass = !!bypass; setTouchLock(false); };
-    // выход из блока: вниз — за конец блока, вверх — над его началом; дальше обычная прокрутка
-    const leave = dir => {
-      const z = zone(), y0 = window.scrollY, y1 = dir > 0 ? z.top + z.len + SR.env.vh * 0.12 : z.top - SR.env.vh * 0.3;
-      stopMode(true);
-      const t0 = performance.now(), D = RED ? 1 : 700;
-      ST.exit = t => { const k = Math.min(1, (t - t0) / D), e = k * k * (3 - 2 * k); setY(y0 + (y1 - y0) * e); if (k >= 1) ST.exit = null; };
-    };
-    // команда «вперёд/назад»
-    const command = dir => {
-      const now = performance.now();
-      if (now < ST.lockUntil) return;
-      if (ST.tw && dir > 0) {                              // ещё идёт показ
-        if (ST.film) { ST.tw.speed = Math.max(1, (ST.tw.total - ST.tw.el) / 1); ST.film = false; return; }   // фильм доматывается за 1 с
-        ST.tw.speed = 6; ST.queued = 1; return;            // действия карточки — быстро до конца, потом дальше
-      }
-      if (dir > 0) { if (ST.idx >= LAST) return leave(1); stepTo(ST.idx + 1); }
-      else { if (ST.idx <= 0) return leave(-1); stepTo(ST.idx - 1); }
-    };
-    SR.jrGo = k => { if (!ST.on) engage(nearest()); stepTo(Math.max(0, Math.min(LAST, k)), { dur: 1.1 }); };
-    SR.jrSnap = () => engage(nearest());
-    SR.jrST = ST;   // для проверки
 
-    // колесо и тачпад (ПК): жест = серия событий; инерция того же жеста гасится
-    SR.smooth.gate = d => {
-      const now = performance.now(), z = zone(), y = SR.smooth.target;
-      const inside = window.scrollY > z.top - 2 && window.scrollY < z.top + z.len + 2;
-      if (ST.exit) { gLast = now; gPrev = d; return true; }      // выезжаем из блока — остаток жеста гасим
-      if (!ST.on) {
-        if (free) return false;
-        if (ST.armed) { gLast = now; gPrev = d; return true; }   // уже едем к границе блока — остаток жеста гасим
-        if (ST.bypass) {
-          if (inside && Math.abs(SR.smooth.target - SR.smooth.y) < 2) { engage(nearest()); return true; }
-          return false;
-        }
-        if (inside) { engage(nearest()); return true; }
-        // подъезжаем к блоку — останавливаемся ровно на его границе
-        if (d > 0 && y < z.top && y + d >= z.top) { SR.smooth.target = z.top; ST.armed = 1; return true; }
-        if (d < 0 && y > z.top + z.len && y + d <= z.top + z.len) { SR.smooth.target = z.top + z.len; ST.armed = -1; return true; }
-        return false;
-      }
-      const a = Math.abs(d);
-      // новый жест: пауза > 180 мс, смена направления или резкий рост силы (новый взмах во время инерции)
-      if (now - gLast > 180 || Math.sign(d) !== Math.sign(gPrev) || (a > 18 && a > Math.abs(gPrev) * 1.8)) { gAcc = 0; gUsed = false; }
-      gLast = now; gPrev = d; gAcc += d;
-      if (!gUsed && Math.abs(gAcc) > 30) { gUsed = true; command(Math.sign(gAcc)); }
-      return true;
-    };
-    // кнопки и якоря («Пропустить», «Смотреть списком», меню) — выпускаем из режима до того, как они поедут
-    document.addEventListener('click', e => { if (ST.on && e.target.closest('a[href^="#"], [data-scroll-to]') && !e.target.closest('.jr__nav')) stopMode(true); }, true);
-    // клавиши
-    window.addEventListener('keydown', e => {
-      if (!ST.on || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (/^(ArrowDown|PageDown| )$/.test(e.key) && !e.shiftKey) { e.preventDefault(); command(1); }
-      else if (/^(ArrowUp|PageUp)$/.test(e.key) || (e.key === ' ' && e.shiftKey)) { e.preventDefault(); command(-1); }
-      else if (/^(Home|End)$/.test(e.key)) stopMode(true);
-    });
-    // телефон: свайп = шаг; пока режим включён, страница пальцем не листается (touch-action: none)
-    // шаг срабатывает уже на ходу, когда палец прошёл 40 px (как на ПК: чуть сдвинул — дальше само); короткий быстрый
-    // взмах (> 20 px) — по отпусканию. Одно касание — не больше одного шага
-    let tY = 0, tX = 0, tT = 0, tUsed = false, tDown = false;
-    const tStart = e => { tDown = true; tUsed = !ST.on; tY = e.touches[0].clientY; tX = e.touches[0].clientX; tT = performance.now(); };
-    const tMove = e => {
-      if (!ST.on) return;
-      if (e.cancelable) e.preventDefault();
-      if (tUsed || dragOn) return;
-      const dy = tY - e.touches[0].clientY, dx = e.touches[0].clientX - tX;
-      if (Math.abs(dx) > Math.abs(dy)) return;                        // повели вбок — это кручение шара, не шаг
-      if (Math.abs(dy) >= 40) {
-        tUsed = true;
-        if (free) { leaveFree(); return; }                            // шар крутили пальцем — встаём на шаг, где линия
-        command(Math.sign(dy));
-      }
-    };
-    const tEnd = e => {
-      tDown = false;
-      if (!ST.on || tUsed || dragOn) return;
-      tUsed = true;
-      const dy = tY - e.changedTouches[0].clientY, dx = e.changedTouches[0].clientX - tX, v = Math.abs(dy) / Math.max(1, performance.now() - tT);
-      if (Math.abs(dy) > 20 && Math.abs(dy) > Math.abs(dx) && v > 0.4) { if (free) leaveFree(); else command(Math.sign(dy)); }
-    };
-    // и на document, и на window: Safari надёжнее отменяет прокрутку пальцем со слушателя на document
-    document.addEventListener('touchstart', tStart, { passive: true });
-    document.addEventListener('touchmove', tMove, { passive: false });
-    window.addEventListener('touchmove', e => { if (ST.on && e.cancelable) e.preventDefault(); }, { passive: false });
-    document.addEventListener('touchend', tEnd, { passive: true });
-    document.addEventListener('touchcancel', () => { tDown = false; }, { passive: true });
-
-    SR.loop.add(() => {
-      const now = performance.now(), z = zone(), y = window.scrollY;
-      if (ST.exit) { ST.exit(now); return; }
-      const inside = y > z.top - 2 && y < z.top + z.len + 2;
-      if (!ST.on) {
-        if (free) { ST.lastY = y; return; }
-        if (ST.bypass) { if (!inside) ST.bypass = false; ST.lastY = y; return; }
-        // ПК: доехали до границы блока
-        if (ST.armed && Math.abs(y - (ST.armed > 0 ? z.top : z.top + z.len)) < 3) { const k = ST.armed > 0 ? 0 : LAST; ST.armed = 0; engage(k); return; }
-        // телефон и прочее: прокрутка пересекла границу блока
-        const p = ST.lastY;
-        if (SR.env.touch && p < z.top && y >= z.top && y - z.top < SR.env.vh) { html.style.overflow = 'hidden'; setY(z.top); requestAnimationFrame(() => { html.style.overflow = ''; }); engage(0); return; }
-        if (SR.env.touch && p > z.top + z.len && y <= z.top + z.len && z.top + z.len - y < SR.env.vh) { html.style.overflow = 'hidden'; setY(z.top + z.len); requestAnimationFrame(() => { html.style.overflow = ''; }); engage(LAST); return; }
-        // оказались посреди блока (перезагрузка, скроллбар) — встаём на ближайший шаг, когда прокрутка успокоится
-        if (inside && y > z.top + 2 && y < z.top + z.len - 2) {
-          if (Math.abs(y - ST.lastY) < 0.5) { ST.still = (ST.still || 0) + 1; if (ST.still > 12) { ST.still = 0; engage(nearest()); } }
-          else ST.still = 0;
-        }
-        ST.lastY = y;
-        return;
-      }
-      // режим включён: прокрутку сдвинул кто-то другой (кнопка, якорь, скроллбар) — отпускаем
-      if (Math.abs(y - ST.lastY) > 3 || (SR.smooth.enabled && Math.abs(SR.smooth.target - y) > 3)) {
-        // телефон: палец или инерция всё-таки сдвинули страницу (браузер не дал отменить прокрутку) — режим не выключаем,
-        // а возвращаем страницу на место. Выпускают из режима только кнопки и якоря (слушатель click выше)
-        if (!(SR.env.touch || now < ST.grabUntil)) { stopMode(true); return; }
-      }
-      if (!ST.tw) { setY(yOf(STOPS[ST.idx])); return; }
-      const tw = ST.tw, dt = (now - (tw.last || tw.t0)) / 1000;
-      tw.last = now; tw.el = Math.min(tw.total, tw.el + dt * tw.speed);
-      let t = tw.el, U = tw.parts[tw.parts.length - 1][1];
-      for (const [a, b, d, e] of tw.parts) {
-        if (t <= d) { let k = d > 0 ? t / d : 1; if (e) k = k * k * (3 - 2 * k); U = a + (b - a) * k; break; }
-        t -= d;
-      }
-      ST.cur = U;
-      setY(yOf(U));
-      if (tw.el >= tw.total) {
-        ST.tw = null; ST.film = false;
-        if (ST.queued) { ST.queued = 0; ST.lockUntil = 0; command(1); }
-      }
-    });
-
-    /* ---------- Кадр: всё считается от положения на пути F (0 = шаг 01, 1 = шаг 02 … 8 = круг замкнулся) ----------
-       Линия и шкала справа не стоят на месте: пока читаем шаг, линия ползёт к следующему (CREEP шага),
-       а при переходе шар доворачивается и линия добегает до флажка. */
-    const CREEP = 0.35, STEP = TAU / N;
-    // Действия на карточке (сообщения, строки, баннеры с --i) идут по прокрутке во время стоянки и откатываются назад
+    /* ---------- Кадр: всё считается от прокрутки. D — какая карточка спереди (дробное), F — где линия на пути
+       (0 = шаг 01 … 8 = круг замкнулся); шар доворачивается вместе с барабаном ---------- */
+    const STEP = TAU / N;
+    // Действия на карточке (сообщения, строки, баннеры с --i) идут сами, пока карточка спереди; прошлые — в законченном виде, следующие — чистые
     const items = nodes.map(n => Array.from(n.querySelectorAll('[style*="--i"]')));
     const acts = (hi, h) => items.forEach((list, i) => list.forEach((el, j) => {
       const on = i !== hi ? i < hi : h > 0.06 + j * 0.8 / list.length;
       if (el._on !== on) { el._on = on; el.classList.toggle('is-shown', on); }
     }));
-    // Смена карточек — лёгкий барабан без пересечений: текущая уходит вниз (чуть наклоняясь) и гаснет,
-    // и только когда она почти ушла, сверху приезжает следующая. Пока карточка стоит — соседей не видно.
-    const OUT = 0.55, IN0 = 0.45, TILT_C = 14;                         // доли перехода и наклон в градусах
-    const easeO = t => 1 - (1 - t) * (1 - t), easeI = t => t * t;   // мягкие кривые — движение заметно на всём пути
-    // Телефон: настоящий барабан. Карточки сидят на цилиндре через угол A: текущая — спереди, соседние сверху и снизу
+    // Барабан: карточки сидят на цилиндре через угол A: текущая — спереди, соседние сверху и снизу
     // загибаются назад и тают — чем дальше от передней, тем прозрачнее. Свайп вверх крутит барабан вверх
     const DRUM_A = 50 * Math.PI / 180;
     const drumM = (D, fade) => {
@@ -576,89 +442,70 @@
         n.style.opacity = o.toFixed(3);
       });
     };
-    const drum = (D, fade = 0) => {
-      if (mobile() && drumH) return drumM(D, fade);
-      // на телефоне наоборот, как при листании пальцем: текущая уходит вверх, следующая выезжает снизу
-      const dy = SR.env.vh * (mobile() ? -0.1 : 0.3), tc = mobile() ? -TILT_C : TILT_C;
-      nodes.forEach((n, i) => {
-        const d = i - D;
-        let y = 0, rot = 0, o = 0;
-        if (d <= 0 && d > -1) {                                        // уходит вниз
-          const t = easeI(cl01(-d / OUT));
-          y = t * dy; rot = -t * tc; o = 1 - t;
-        } else if (d > 0 && d < 1) {                                   // приходит сверху
-          const t = easeO(cl01((1 - d - IN0) / (1 - IN0)));
-          y = -(1 - t) * dy; rot = (1 - t) * tc; o = t;
-        }
-        o *= 1 - fade;
-        if (o <= 0.002) { if (n._vis !== false) { n.style.visibility = 'hidden'; n._vis = false; } return; }
-        if (n._vis !== true) { n.style.visibility = ''; n._vis = true; }
-        n.style.transform = `translateY(calc(var(--ny, -50%) + ${y.toFixed(1)}px)) rotateX(${rot.toFixed(2)}deg)`;
-        n.style.opacity = o.toFixed(3);
-      });
-    };
+    const drum = (D, fade = 0) => { if (drumH) drumM(D, fade); };
+    // фильм NFC и действия на карточке идут по времени, пока карточка спереди
+    let filmT = 0, actI = -9, actT = 0, prevT = performance.now();
+    const FILM_S = 7.5, ACT_S = 1.1;
     SR.loop.add(() => {
-      const r = sec.getBoundingClientRect(), vh = SR.env.vh;
+      const r = sec.getBoundingClientRect(), vh = SR.env.vh, now = performance.now();
+      const dt = Math.min(0.1, (now - prevT) / 1000); prevT = now;
       if (r.bottom < 0 || r.top > vh) return;
       if (free) {                                        // свободное вращение мышью
         if (!dragOn && Math.abs(fVel) > 1e-5) { fPhi += fVel; fVel *= 0.975; }
         const F = freeF(), a = Math.floor(F), fr = F - a;
         const sw = fr < 0.8 ? 0 : (fr - 0.8) / 0.2, D = a + sw * sw * (3 - 2 * sw);   // у следующего флажка карточка сменяется
-        const fsF = a === FI ? cl01(fr / 0.8) : a > FI ? 1 : 0;
         curPhi = fPhi;
         draw(fPhi, F * STEP);
-        film(fsF);
-        setPlanted(a);
-        setActive(a);
-        drum(D, 0);
-        acts(a, cl01(fr / 0.8));
+        frame(D, 0, a, a, a === FI ? cl01(fr / 0.8) : a > FI ? 1 : 0, dt);
         if (done) { done = false; sec.classList.remove('is-done'); }
-        nav(Math.min(F, N - 1), a, a === FI ? fsF : 0);
-        fly(1);
+        nav(Math.min(F, N - 1), a, a === FI ? filmT : 0);
+        fly(1); applyDock(1);
         return;
       }
-      const target = cl01(-r.top / Math.max(sec.offsetHeight - vh, 1));
-      q += (target - q) * 0.12;
-      const U0 = q * TOTAL;
-      let U = U0, F = 0, spin = 0, a = -1, p = -1, fs = 0, end = false, D = -1.3, fade = 0, hi = -1, h = 0, ahi = -1, ah = 0;
-      if (U < INTRO) {                                   // вступление: заголовок, шар докручивается к первому шагу
-        const ui = ease(cl01((U - HOLD0) / (INTRO - HOLD0)));
-        spin = 1.4 * (1 - ui);
-        D = L(-1.3, -1, ui);      // сверху уже виден силуэт первой карточки
-      } else {
-        U -= INTRO;
-        let i = 0;
-        while (i < N && U > W[i]) { U -= W[i]; i++; }
-        if (i < N) {
-          const u = U / W[i], k = u / RHO[i];
-          h = cl01((u - RHO[i]) / (1 - RHO[i]));        // стоянка: 0…1
-          if (k < 1) { F = i === 0 ? 0 : L(i - 1 + CREEP, i, ease(k)); D = L(i - 1, i, k * k * (3 - 2 * k)); }
-          else { F = i + CREEP * h; D = i; hi = i; }
-          // действия: уходящая карточка остаётся в законченном виде, новая начинает с чистого листа
-          if (hi === i) { ahi = i; ah = h; } else { ahi = i - 1; ah = 1; }
-          p = k > 0.55 ? i : i - 1;
-          a = k > 0.55 ? i : i - 1;
-          fs = i > FI ? 1 : i === FI ? cl01(h / 0.95) : 0;
-        } else {                                         // финал: линия добегает до 01 и замыкает круг
-          const u = cl01(U / OUT_A);
-          const e = ease(cl01(u / 0.7));
-          F = L(N - 1 + CREEP, N, e); D = L(N - 1, N - 0.6, e); fade = e;
-          p = N - 1; a = u > 0.3 ? -1 : N - 1; fs = 1; end = u > 0.3; ahi = N - 1; ah = 1;
-        }
+      const U = cl01(-r.top / Math.max(sec.offsetHeight - vh, 1)) * TOTAL;   // ровно за прокруткой, без догоняния
+      snapCheck(now, U);
+      let D, F, spin = 0, a, fade = 0, end = false, dk = 1;
+      if (U < INTRO) {                                   // вступление: заголовок, снизу силуэт первой карточки
+        const t0 = cl01((U - HOLD0) / (INTRO - HOLD0)), ui = 0.5 - 0.5 * Math.cos(Math.PI * t0);   // мягкая синусоида: заголовок уходит плавно
+        spin = 1.4 * (1 - ui); D = L(-2.2, -1, ui); F = 0; a = -1; dk = ui;   // на старте карточки не видно (дальше 1,8 — прозрачная), силуэт поднимается снизу по ходу вступления
+      } else if (U < INTRO + N) {                        // смена карточек: у каждой остановки небольшая полка
+        const s = U - INTRO, i = Math.min(N - 1, Math.floor(s)), f = s - i;
+        const g = cl01((f - 0.08) / 0.84);
+        D = i - 1 + g * g * (3 - 2 * g);
+        F = Math.max(0, D);
+        a = Math.round(D) >= 0 && Math.abs(D - Math.round(D)) < 0.5 ? Math.round(D) : -1;
+      } else {                                           // финал: линия добегает до 01 и замыкает круг
+        const u = cl01((U - INTRO - N) / OUT_A), e = ease(cl01(u / 0.7));
+        F = L(N - 1, N, e); D = L(N - 1, N - 0.6, e); fade = e;
+        end = u > 0.3; a = end ? -1 : N - 1;
       }
-      // барабан карточек: D — какая карточка сейчас спереди (дробное), середина «чтения» шага — ровно спереди
-      drum(D, fade);
-      acts(ahi, ah);
-      // активный флажок стоит у FRONT, пока линия ползёт — шар чуть доворачивается вместе с ней
-      const phi = FRONT - F * STEP + CREEP * 0.5 * STEP + spin;
+      const phi = FRONT - F * STEP + spin;
       curPhi = phi;
       draw(phi, F * STEP);
-      film(fs);
+      frame(D, fade, a, end ? N - 1 : a, null, dt);
+      if (end !== done) { done = end; sec.classList.toggle('is-done', end); navA = -2; }
+      nav(Math.min(F, N - 1), a, a === FI ? filmT : (D > FI ? 1 : 0));
+      fly(cl01((U - HOLD0) / ((INTRO - HOLD0) * 0.9)));
+      applyDock(dk);
+    });
+    // общее для кадра: барабан, флажки, действия и фильм
+    function frame(D, fade, a, p, fsFree, dt) {
+      drum(D, fade);
       setPlanted(p);
       setActive(a);
-      if (end !== done) { done = end; sec.classList.toggle('is-done', end); navA = -2; }
-      nav(Math.min(F, N - 1), a, fs);
-      fly(cl01((U0 - HOLD0) / ((INTRO - HOLD0) * 0.9)));
-    });
+      const front = Math.abs(D - Math.round(D)) < 0.3 ? Math.round(D) : -9;
+      // фильм: идёт, пока NFC-карточка спереди; до неё — в начале, после — в конце
+      if (fsFree != null) filmT = fsFree;
+      else if (front === FI) filmT = Math.min(1, filmT + dt / FILM_S);
+      else if (D < FI - 0.5) filmT = 0;
+      else if (D > FI + 0.5) filmT = 1;
+      if (SR.env.reduced && front === FI) filmT = 1;
+      film(filmT);
+      // действия на карточке
+      const hi = Math.max(-1, Math.round(D));
+      if (hi !== actI) { actI = hi; actT = 0; }
+      if (front === hi) actT = Math.min(1, actT + dt / ACT_S);
+      acts(hi, SR.env.reduced ? 1 : actT);
+    }
   };
 })();
