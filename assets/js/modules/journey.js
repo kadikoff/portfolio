@@ -1,6 +1,6 @@
 /* Путь клиента на сфере (ПК): прокрутка крутит шар, синяя линия пути идёт по нему от шага к шагу,
    на каждом новом шаге втыкается флажок, а справа появляется карточка шага (что делаю → что получает бизнес).
-   Шаг 02 — фильм про NFC-метку, на нём прокрутка задерживается. На телефоне шар маленький сверху, карточки под ним. */
+   Шаг 02 — фильм про NFC-метку, на нём прокрутка задерживается. На телефоне шара нет: слева индикатор шагов, карточки по центру листаются снизу вверх. */
 (function () {
   SR.journey = function () {
     const sec = document.getElementById('journey');
@@ -65,6 +65,7 @@
     let lastPhi = NaN, lastEnd = NaN;
     const P = (x, y) => `${(R + x * R).toFixed(1)},${(R - y * R).toFixed(1)}`;
     const draw = (phi, tEnd) => {
+      if (mobile()) return;                                          // на телефоне шара нет
       if (Math.abs(phi - lastPhi) < 1e-4 && Math.abs(tEnd - lastEnd) < 1e-4) return;
       lastPhi = phi; lastEnd = tEnd;
       // точки
@@ -238,7 +239,7 @@
         // Считаем по 100svh — высоте при показанной адресной строке, в неё блок влезает всегда
         const pr = document.createElement('div'); pr.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100svh';
         sec.appendChild(pr); const svh = pr.offsetHeight; pr.remove();
-        W = stageEl.clientWidth; H = Math.min(stickyEl.clientHeight, svh) - 72 - globe.offsetWidth - 74 - 30; min = 150;
+        W = nodes[0].clientWidth; H = Math.min(stickyEl.clientHeight, svh) - 72 - 74 - 30; min = 150;
       } else {
         // ПК: справа до индикатора столько же, сколько слева от края шара до картинки; по высоте — в сцену
         const st = stageEl.getBoundingClientRect(), left = st.left + nodes[0].offsetLeft;
@@ -249,11 +250,12 @@
       for (let k = 0; k < 2; k++) { const w = fitH(W, H); if (w < W - 1) { W = Math.max(min, w); setW(W); } }
       const h = Math.max(...nodes.map(n => n.offsetHeight));
       nodes.forEach(n => { n.style.height = h + 'px'; });
+      drumH = h;
     };
     // На вступлении кнопки стоят под заголовком (ПК — справа от шара, телефон — под шаром), при прокрутке их «засасывает» под шар —
     // летят с ускорением и вытягиваются по направлению полёта, вторая чуть отстаёт; на месте встают ровно
     const pills = Array.from(document.querySelectorAll('#jrActions .pill')), legendEl = sec.querySelector('.jr__legend');
-    let flyD = null, flyT = -1;
+    let flyD = null, flyT = -1, drumH = 0;
     const measureFly = () => {
       pills.forEach(el => { el.style.transform = ''; });
       flyT = -1;
@@ -558,17 +560,35 @@
     // и только когда она почти ушла, сверху приезжает следующая. Пока карточка стоит — соседей не видно.
     const OUT = 0.55, IN0 = 0.45, TILT_C = 14;                         // доли перехода и наклон в градусах
     const easeO = t => 1 - (1 - t) * (1 - t), easeI = t => t * t;   // мягкие кривые — движение заметно на всём пути
+    // Телефон: настоящий барабан. Карточки сидят на цилиндре через угол A: текущая — спереди, соседние сверху и снизу
+    // загибаются назад и тают — чем дальше от передней, тем прозрачнее. Свайп вверх крутит барабан вверх
+    const DRUM_A = 50 * Math.PI / 180;
+    const drumM = (D, fade) => {
+      const R = drumH * 0.94 / (2 * Math.sin(DRUM_A / 2));
+      nodes.forEach((n, i) => {
+        const d = i - D, ad = Math.abs(d);
+        let o = ad <= 1 ? 1 - 0.84 * ad : 0.16 * (1 - (ad - 1) / 0.8);
+        o *= 1 - fade;
+        if (o <= 0.003) { if (n._vis !== false) { n.style.visibility = 'hidden'; n._vis = false; } return; }
+        if (n._vis !== true) { n.style.visibility = ''; n._vis = true; }
+        const a = d * DRUM_A, y = R * Math.sin(a), z = R * (Math.cos(a) - 1);
+        n.style.transform = `translateY(calc(-50% + ${y.toFixed(1)}px)) translateZ(${z.toFixed(1)}px) rotateX(${(-a * 180 / Math.PI).toFixed(2)}deg)`;
+        n.style.opacity = o.toFixed(3);
+      });
+    };
     const drum = (D, fade = 0) => {
-      const dy = SR.env.vh * (mobile() ? 0.1 : 0.3);
+      if (mobile() && drumH) return drumM(D, fade);
+      // на телефоне наоборот, как при листании пальцем: текущая уходит вверх, следующая выезжает снизу
+      const dy = SR.env.vh * (mobile() ? -0.1 : 0.3), tc = mobile() ? -TILT_C : TILT_C;
       nodes.forEach((n, i) => {
         const d = i - D;
         let y = 0, rot = 0, o = 0;
         if (d <= 0 && d > -1) {                                        // уходит вниз
           const t = easeI(cl01(-d / OUT));
-          y = t * dy; rot = -t * TILT_C; o = 1 - t;
+          y = t * dy; rot = -t * tc; o = 1 - t;
         } else if (d > 0 && d < 1) {                                   // приходит сверху
           const t = easeO(cl01((1 - d - IN0) / (1 - IN0)));
-          y = -(1 - t) * dy; rot = (1 - t) * TILT_C; o = t;
+          y = -(1 - t) * dy; rot = (1 - t) * tc; o = t;
         }
         o *= 1 - fade;
         if (o <= 0.002) { if (n._vis !== false) { n.style.visibility = 'hidden'; n._vis = false; } return; }

@@ -1,5 +1,5 @@
 /* ===== Путь клиента на сфере. ПК: шар слева, карточка текущего шага справа.
-   Телефон (блок в конце): маленький шар сверху, под ним листаются карточки, внизу две кнопки.
+   Телефон: шара нет — слева тонкий индикатор шагов без цифр, карточки по центру, внизу две кнопки.
    Поворот шара, линию пути и положение флажков считает journey.js ===== */
   .jr__sticky { padding: 90px var(--edge) 40px; }
   .jr__stage { height: 100%; }
@@ -145,8 +145,9 @@
     height: 960vh;
     --gl: clamp(140px, 29svh, 260px);                 /* диаметр шара */
     --top: 72px; --bot: 74px;                         /* место под шапку и под кнопки */
-    --mid: calc((var(--top) + var(--gl) + 100svh - var(--bot)) / 2);   /* середина зоны карточек */
-    --uiw: min(calc(100vw - 2 * var(--pad)), calc((100svh - var(--top) - var(--gl) - var(--bot) - 220px) * 1.33));
+    --nvw: 26px;                                      /* место под индикатор шагов слева */
+    --mid: calc((var(--top) + 100svh - var(--bot)) / 2);   /* середина зоны между шапкой и кнопками */
+    --uiw: min(calc(100vw - 2 * var(--pad) - var(--nvw)), calc((100svh - var(--top) - var(--bot) - 230px) * 1.33));
   }
   .jr__sticky { display: block; padding: 0 var(--pad); height: 100dvh; }   /* кнопки внизу экрана и когда адресная строка спрятана — без пустой полосы под ними */
   .jr__stage { height: 100%; perspective: 900px; perspective-origin: 50% 60%; }
@@ -157,7 +158,16 @@
   .jg__btns { gap: 8px; }
   /* 360 px (частые Android) и уже: кнопки ужимаются вместе с экраном, чтобы обе влезли в строку */
   .jg__btns .pill { height: 42px; padding: 0 1.25em; gap: 0.7em; font-size: clamp(10px, calc((100vw - 64px) / 26), 14px); }
-  .jr__nav { display: none; }
+  /* шара на телефоне нет: вместо него слева тонкий индикатор шагов без цифр, по середине блока */
+  .jg { display: none; }
+  .jr__nav { left: 0; right: auto; top: var(--mid); justify-items: start; }
+  .jr__nav-n, .jr__nav-b span { display: none; }
+  .jr__nav { transition: opacity 0.4s; }
+  .jr:not(.is-focus) .jr__nav, .jr.is-done .jr__nav { opacity: 0; pointer-events: none; }
+  .jr__nav-track { width: 14px; height: min(34svh, 260px); }
+  .jr__nav-track::before, .jr__nav-fill { right: auto; left: 6.5px; }
+  .jr__nav-b { right: auto; left: 0; padding: 4px; translate: 0 -50%; }
+  .jr__nav-b i { width: 6px; height: 6px; }
   /* флажки: на маленьком шаре подписан только текущий шаг, остальные — точка с древком */
   /* флажки на телефоне: у пройденных шагов — только точка (без голых палочек), у текущего — древко выше, чтобы подпись не закрывала синюю точку пути */
   .jf__pole { height: 34px; }
@@ -172,7 +182,9 @@
   /* карточка шага — внизу, сразу над кнопками (у всех блоков одна высота, поэтому верх тоже на одной линии) */
   /* от 100svh (экран с показанной адресной строкой), а не от низа сцены: сцена 100dvh и растёт, когда строка прячется, —
      карточка стоит на месте, за краем экрана едут только кнопки */
-  .jr__node { top: calc(100vh - var(--bot) - 6px); top: calc(100svh - var(--bot) - 6px); --ny: -100%; }
+  /* карточка шага — по середине (все блоки одной высоты, поэтому верх у всех на одной линии), справа от индикатора;
+     от 100svh, а не от низа сцены (100dvh растёт, когда прячется адресная строка) — карточка не прыгает */
+  .jr__node { left: var(--nvw); width: calc(100% - var(--nvw)); }
   .jr__title { font-size: 32px; }
   .jr__sub { margin-top: 12px; font-size: 14px; }
   .jr__legend { font-size: 13px; }
@@ -191,9 +203,8 @@
 @supports not (height: 1svh) {
   @media (max-width: 900px) and (min-height: 501px) {
     .jr {
-      --gl: clamp(140px, 29vh, 260px);
-      --mid: calc((var(--top) + var(--gl) + 100vh - var(--bot)) / 2);
-      --uiw: min(calc(100vw - 2 * var(--pad)), calc((100vh - var(--top) - var(--gl) - var(--bot) - 220px) * 1.33));
+      --mid: calc((var(--top) + 100vh - var(--bot)) / 2);
+      --uiw: min(calc(100vw - 2 * var(--pad) - var(--nvw)), calc((100vh - var(--top) - var(--bot) - 230px) * 1.33));
     }
   }
 }
