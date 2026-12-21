@@ -399,7 +399,73 @@
     document.addEventListener('touchstart', () => { touching = true; }, { passive: true });
     document.addEventListener('touchend', () => { touching = false; movedAt = performance.now(); }, { passive: true });
     document.addEventListener('touchcancel', () => { touching = false; }, { passive: true });
+    /* ---------- Телефон: барабан как колесо выбора. Внутри блока страница едет ровно за пальцем (своя прокрутка, без
+       инерции браузера); отпустили — барабан встаёт на соседнюю карточку по направлению (не дальше одной, как ни листай).
+       С первой остановки вверх и с последней вниз палец листает страницу как обычно — так из блока выходят.
+       Влетели в блок по инерции — страница останавливается: сверху на заголовке, снизу на финале. ---------- */
+    const html = document.documentElement, LASTS = STOPS.length - 1;
+    const rawU = () => { const z = zone(); return (window.scrollY - z.top) / z.len * TOTAL; };
+    const nearestK = U => { let k = 0; STOPS.forEach((v, i) => { if (Math.abs(v - U) < Math.abs(STOPS[k] - U)) k = i; }); return k; };
+    // погасить инерцию браузера и встать в точку (iOS: на мгновение запрещаем прокрутку)
+    const halt = y => { html.style.overflow = 'hidden'; window.scrollTo(0, y); requestAnimationFrame(() => { html.style.overflow = ''; }); };
+    let tg = null, bypassUntil = 0, prevRaw = NaN, gStart = NaN;   // gStart — где был жест в момент касания
+    // кнопки и якоря («Пропустить», «Смотреть списком», меню) едут через блок — не мешаем
+    document.addEventListener('click', e => { if (e.target.closest('a[href^="#"], [data-scroll-to]')) { bypassUntil = performance.now() + 2500; snapTw = null; } }, true);
+    document.addEventListener('touchstart', e => {
+      if (!mobile() || free) return;
+      const U = rawU(); gStart = U;
+      if (U < -0.01 || U > STOPS[LASTS] + 0.01) return;
+      const t = e.touches[0];
+      tg = { x0: t.clientX, y0: t.clientY, s0: window.scrollY, k0: nearestK(U), mode: null, ly: t.clientY, lt: performance.now(), v: 0 };
+      snapTw = null;
+    }, { passive: true });
+    document.addEventListener('touchmove', e => {
+      if (!tg) return;
+      const t = e.touches[0], dy = tg.y0 - t.clientY, dx = t.clientX - tg.x0;
+      if (!tg.mode) {
+        if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+        const U = rawU();
+        if (Math.abs(dx) > Math.abs(dy)) tg.mode = 'x';
+        else if ((U <= STOPS[0] + 0.02 && dy < 0) || (U >= STOPS[LASTS] - 0.02 && dy > 0)) tg.mode = 'native';   // выход из блока
+        else tg.mode = 'drag';
+      }
+      if (tg.mode !== 'drag') return;
+      if (e.cancelable) e.preventDefault();
+      const now = performance.now();
+      tg.v = tg.v * 0.6 + 0.4 * (tg.ly - t.clientY) / Math.max(1, now - tg.lt);
+      tg.ly = t.clientY; tg.lt = now;
+      window.scrollTo(0, Math.min(yOf(STOPS[LASTS]), Math.max(yOf(STOPS[0]), tg.s0 + dy)));
+    }, { passive: false });
+    const tgEnd = () => {
+      if (!tg) return;
+      const g = tg; tg = null;
+      if (g.mode !== 'drag') return;
+      const U = rawU(), d = U - STOPS[g.k0], dir = Math.abs(g.v) > 0.3 ? Math.sign(g.v) : Math.abs(d) > 0.12 ? Math.sign(d) : 0;
+      const k = Math.max(0, Math.min(LASTS, g.k0 + dir));
+      fromU = STOPS[k]; snapped = true;
+      if (Math.abs(STOPS[k] - U) > 0.005) snapTo(STOPS[k]);
+    };
+    document.addEventListener('touchend', tgEnd, { passive: true });
+    document.addEventListener('touchcancel', tgEnd, { passive: true });
+    // инерция браузера внутри блока (палец отпустили вне нашего перетаскивания): гасим и встаём на остановку
+    const momentum = now => {
+      const U = rawU(), p = prevRaw; prevRaw = U;
+      // доли пикселя после доводки (округление прокрутки) — не движение
+      if (!mobile() || touching || tg || snapTw || free || now < bypassUntil || isNaN(p) || Math.abs(U - p) < 0.01) return false;
+      // жест начали выше блока и влетели в него — встаём на заголовок; ниже — на финал
+      const gs = gStart; gStart = NaN;
+      if (gs < STOPS[0] && U > STOPS[0] && U < STOPS[LASTS]) { halt(window.scrollY); fromU = STOPS[0]; snapped = true; snapTo(STOPS[0]); return true; }
+      if (gs > STOPS[LASTS] && U < STOPS[LASTS] && U > STOPS[0]) { halt(window.scrollY); fromU = STOPS[LASTS]; snapped = true; snapTo(STOPS[LASTS]); return true; }
+      if (p < STOPS[0] && U >= STOPS[0] && U < STOPS[LASTS]) { halt(yOf(STOPS[0])); fromU = STOPS[0]; snapped = true; return true; }          // влетели сверху — на заголовок
+      if (p > STOPS[LASTS] && U <= STOPS[LASTS] && U > STOPS[0]) { halt(yOf(STOPS[LASTS])); fromU = STOPS[LASTS]; snapped = true; return true; }   // снизу — на финал
+      if (U > STOPS[0] && U < STOPS[LASTS]) {                                     // уже внутри — на соседнюю остановку по ходу
+        const dir = Math.sign(U - p), k = dir > 0 ? STOPS.findIndex(v => v > U) : LASTS - [...STOPS].reverse().findIndex(v => v < U);
+        halt(window.scrollY); fromU = STOPS[k]; snapped = true; snapTo(STOPS[k]); return true;
+      }
+      return false;
+    };
     const snapCheck = (now, U) => {
+      if (momentum(now)) return;
       const y = window.scrollY;
       if (y !== lastY) { lastY = y; movedAt = now; snapped = false; return; }
       if (snapTw || snapped || touching || free || dragOn || now - movedAt < 160) return;
@@ -413,6 +479,9 @@
         const nxt = dir > 0 ? STOPS.findIndex(v => v > fromU + 0.05) : STOPS.length - 1 - [...STOPS].reverse().findIndex(v => v < fromU - 0.05);
         if (nxt >= 0 && nxt < STOPS.length && (dir > 0 ? STOPS[nxt] >= U - 0.5 : STOPS[nxt] <= U + 0.5)) k = nxt;
       }
+      // телефон: жест начали выше блока (или ниже) и остановились внутри — на заголовок (на финал)
+      if (mobile() && gStart < STOPS[0]) k = 0; else if (mobile() && gStart > STOPS[LASTS]) k = LASTS;
+      gStart = NaN;
       if (Math.abs(STOPS[k] - U) > 0.01) snapTo(STOPS[k]);
       fromU = Math.abs(STOPS[k] - U) > 0.01 ? STOPS[k] : U;   // отсюда считаем следующее движение (к этой остановке уже едем)
     };
