@@ -36,6 +36,9 @@
 .jr__node--row .jr__tag { grid-column: 1 / -1; }
 .jr__node--row .jr__txt { margin-top: 0; }
 .jr__node .ui-design { width: 100%; }
+/* Все картинки шагов (кроме телефона с ботом) — одного размера, как карточка CRM: ширина --uiw, высота 0,394 ширины.
+   Содержимое каждой разложено в ширину и целиком влезает в этот прямоугольник */
+.jr__node .ui:not(.ui-phone) { aspect-ratio: 2.54 / 1; height: auto; }
 .jr__legend { display: flex; justify-content: center; gap: 22px; margin-top: 18px; font-size: 14px; }
 .jr__lg { display: inline-flex; align-items: center; gap: 8px; }
 .jr__lg::before { content: ''; width: 18px; height: 1px; background: var(--ink); }
@@ -52,13 +55,14 @@
 .jr__node.is-on [style*="--i"] { opacity: 1; translate: 0 0; }
 
 /* 01 Яндекс Карты */
-.ym__map { position: relative; height: 5.2em; background: #f2efe6; overflow: hidden; }
+.ui-ymap { display: grid; grid-template-columns: 36% 1fr; }
+.ym__map { position: relative; background: #f2efe6; overflow: hidden; }
 .ym__road { position: absolute; background: #fff; border-radius: 4px; }
 .ym__road--a { left: -10%; right: -10%; top: 45%; height: 0.7em; rotate: -8deg; }
 .ym__road--b { top: -20%; bottom: -20%; left: 58%; width: 0.6em; rotate: 14deg; }
-.ym__pin { position: absolute; left: 50%; top: 22%; width: 1.6em; height: 1.6em; translate: -50% 0; background: #fc3f1d; border-radius: 50% 50% 50% 0; rotate: -45deg; box-shadow: 0 4px 10px rgba(252, 63, 29, 0.35); z-index: 1; }
+.ym__pin { position: absolute; left: 50%; top: 34%; width: 1.6em; height: 1.6em; translate: -50% 0; background: #fc3f1d; border-radius: 50% 50% 50% 0; rotate: -45deg; box-shadow: 0 4px 10px rgba(252, 63, 29, 0.35); z-index: 1; }
 .ym__pin::after { content: ''; position: absolute; inset: 30%; background: #fff; border-radius: 50%; }
-.ym__body { padding: 1em 1.1em 1.1em; display: grid; gap: 0.35em; }
+.ym__body { padding: 0.8em 1.1em; display: grid; gap: 0.3em; align-content: center; }
 .ym__body b { font-size: 1.35em; font-weight: 600; }
 .ym__cat, .ym__open { color: #6b6c78; }
 .ym__open { color: #1b9a4a; }
@@ -78,14 +82,15 @@
 .site__bar { display: flex; align-items: center; gap: 0.4em; padding: 0.6em 0.8em; background: #f4f4f7; border-bottom: 1px solid var(--line); }
 .site__bar i { width: 0.6em; height: 0.6em; border-radius: 50%; background: #d9d9e0; }
 .site__bar span { margin-left: 1em; padding: 0.15em 1.6em; border-radius: 99px; background: #fff; color: #8a8b96; font-size: 0.9em; }
-.site__body { background: #f6ede8; padding: 0.9em 1.3em 1.4em; }
+.ui-site { display: flex; flex-direction: column; }
+.site__body { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #f6ede8; padding: 0.8em 1.3em 1em; }
 .site__nav { display: flex; gap: 1.3em; align-items: center; font-size: 0.9em; color: #5a2a33; }
 .site__nav b { margin-right: auto; letter-spacing: 0.08em; color: #8e1b33; }
-.site__hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1em; align-items: center; margin-top: 1.4em; }
-.site__h { font-family: Georgia, 'Times New Roman', serif; font-size: 2em; line-height: 1.02; color: #2b1418; }
+.site__hero { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.4em; align-items: center; margin-top: 0.6em; }
+.site__h { font-family: Georgia, 'Times New Roman', serif; font-size: 1.9em; line-height: 1.02; color: #2b1418; }
 .site__h em { color: #8e1b33; }
 .site__cta { display: inline-block; margin-top: 1em; padding: 0.6em 1em; border-radius: 99px; background: #8e1b33; color: #fff; font-size: 0.9em; }
-.site__img { aspect-ratio: 1; border-radius: 50% 50% 0.8em 0.8em; background: radial-gradient(circle at 50% 42%, #f6a5b5 0 18%, #e5617d 19% 30%, transparent 31%), linear-gradient(#a8233f, #7d1730); }
+.site__img { height: 100%; border-radius: 50% 50% 0.8em 0.8em; background: radial-gradient(circle at 50% 42%, #f6a5b5 0 18%, #e5617d 19% 30%, transparent 31%), linear-gradient(#a8233f, #7d1730); }
 
 /* 03 Telegram */
 .ui-phone { border-radius: 26px; border: 6px solid #15161c; background: #dfe7f1; }
@@ -103,7 +108,7 @@
 .tg__btn { padding: 0.6em; border-radius: 0.7em; background: var(--blue); color: #fff; text-align: center; font-weight: 500; }
 
 /* 04 ИИ */
-.ui-ai { padding: 1em; display: grid; gap: 0.7em; }
+.ui-ai { padding: 1em 1.2em; display: grid; gap: 0.7em; align-content: center; }
 .ai__q { justify-self: end; padding: 0.55em 0.8em; border-radius: 1em 1em 0.3em 1em; background: #eef0ff; }
 .ai__a { display: flex; gap: 0.6em; }
 .ai__star { flex: none; width: 2em; height: 2em; border-radius: 0.6em; display: grid; place-items: center; background: var(--blue); color: #fff; font-style: normal; }
@@ -112,7 +117,7 @@
 .ai__flow .is-ai { background: var(--blue); color: #fff; }
 
 /* 05 Заказ */
-.ui-order { padding: 0.8em; display: grid; gap: 0.7em; background: #f7f8fc; }
+.ui-order { padding: 0.8em; display: grid; gap: 0.7em; align-content: center; background: #f7f8fc; }
 .ord__push { display: flex; gap: 0.7em; align-items: center; padding: 0.8em; border-radius: 0.9em; background: #fff; box-shadow: 0 10px 24px -16px rgba(20, 24, 80, 0.4); }
 .ord__push i { font-style: normal; font-size: 1.4em; }
 .ord__push b { display: block; font-weight: 600; }
@@ -123,10 +128,11 @@
 .ord__stats em { font-style: normal; color: #1b9a4a; font-size: 0.9em; }
 
 /* 06 Парсер */
-.tb__head { display: flex; justify-content: space-between; align-items: baseline; padding: 0.8em 0.9em; border-bottom: 1px solid var(--line); }
+.ui-table { display: grid; grid-template-rows: auto repeat(5, 1fr); }
+.tb__head { display: flex; justify-content: space-between; align-items: baseline; padding: 0.6em 0.9em; border-bottom: 1px solid var(--line); }
 .tb__head b { font-weight: 600; }
 .tb__head small { color: #6b6c78; }
-.tb__row { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr 0.9fr; padding: 0.55em 0.9em; border-bottom: 1px solid var(--line); }
+.tb__row { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr 0.9fr; align-items: center; padding: 0 0.9em; border-bottom: 1px solid var(--line); }
 .tb__row:last-child { border-bottom: 0; }
 .tb__row--h { color: #6b6c78; font-size: 0.9em; }
 .tb__row span:last-child { justify-self: start; padding: 0.1em 0.5em; border-radius: 0.4em; font-size: 0.9em; }

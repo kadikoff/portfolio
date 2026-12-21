@@ -1,5 +1,5 @@
 /* ===== Фильм шага NFC внутри карточки шага: NFC-метка → отзыв → очередь. Всё двигает journey.js от прокрутки (без таймеров).
-   Размеры в cqw — от ширины карточки, поэтому сцена целиком масштабируется под квадратик. ===== */
+   Размеры в cqw — от ширины карточки; карточка широкая (2,54 : 1, как CRM), поэтому планы разложены в ширину. ===== */
 .ui-nfc { container-type: inline-size; }
 .film { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: #eef0f7; }
 .film__shot { position: absolute; inset: 0; overflow: hidden; }
@@ -15,8 +15,8 @@
 }
 /* NFC-метка «Яндекс · Оставьте отзыв»: квадратная, лежит ровно (вид сверху) */
 .nfcc {
-  position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; translate: -50% -50%;
-  font-size: 1.2cqw; border-radius: 1.4em;
+  position: absolute; left: 50%; top: 50%; width: 26%; aspect-ratio: 1; translate: -50% -50%;
+  font-size: 0.68cqw; border-radius: 1.4em;
   background: #ffffff;
   box-shadow: 0 3em 5em -2em rgba(40, 46, 120, 0.28), 0 0.4em 1em -0.2em rgba(40, 46, 120, 0.1);
   display: flex; flex-direction: column; align-items: center; padding: 3.4em 2.4em 3em; overflow: hidden;
@@ -31,49 +31,51 @@
 .nfcc__mark { width: 5.4em; height: auto; }   /* значок NFC: буква N и три волны */
 .nfcc__stripe { position: absolute; left: 0; right: 0; bottom: 0; height: 1.1em; background: linear-gradient(90deg, #fc3f1d 0 33.3%, #ffcc00 33.3% 66.6%, #111 66.6%); }
 /* волны NFC */
-.film__ring { position: absolute; left: 65.5%; top: 60%; width: 30%; aspect-ratio: 1; border-radius: 50%; border: 0.25cqw solid rgba(80, 100, 255, 0.45); box-shadow: 0 0 4cqw rgba(80, 100, 255, 0.3), inset 0 0 3cqw rgba(80, 100, 255, 0.15); opacity: 0; z-index: 2; }
+.film__ring { position: absolute; left: 59%; top: 62%; width: 17%; aspect-ratio: 1; border-radius: 50%; border: 0.18cqw solid rgba(80, 100, 255, 0.45); box-shadow: 0 0 2.4cqw rgba(80, 100, 255, 0.3), inset 0 0 1.8cqw rgba(80, 100, 255, 0.15); opacity: 0; z-index: 2; }
 /* рука с телефоном: заходит снизу и ложится на нижнюю половину метки */
-.film__hand { position: absolute; left: 55%; top: 40%; width: 21%; height: 140%; will-change: transform; transform-origin: 50% 20%; z-index: 3; }
-.film__phone { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 0.48; border-radius: 2.2cqw; background: #fbfbfd; border: 0.6cqw solid #e4e6ef; box-shadow: 0 4cqw 6cqw -2.4cqw rgba(40, 46, 120, 0.4), 0 0.4cqw 1cqw rgba(40, 46, 120, 0.08); z-index: 1; overflow: hidden; }
-.film__glow { position: absolute; inset: 0.6cqw; border-radius: 1.6cqw; background: #eceef5; display: grid; align-content: center; justify-items: center; gap: 0.6cqw; color: #9aa0b8; opacity: 0.9; transition: background 0.3s, opacity 0.3s; font-size: 1.5cqw; text-align: center; }
+.film__hand { position: absolute; left: 53%; top: 42%; width: 12%; height: 140%; will-change: transform; transform-origin: 50% 20%; z-index: 3; }
+.film__phone { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 0.48; border-radius: 1.3cqw; background: #fbfbfd; border: 0.35cqw solid #e4e6ef; box-shadow: 0 2.4cqw 3.6cqw -1.4cqw rgba(40, 46, 120, 0.4), 0 0.25cqw 0.6cqw rgba(40, 46, 120, 0.08); z-index: 1; overflow: hidden; }
+.film__glow { position: absolute; inset: 0.35cqw; border-radius: 0.9cqw; background: #eceef5; display: grid; align-content: center; justify-items: center; gap: 0.35cqw; color: #9aa0b8; opacity: 0.9; transition: background 0.3s, opacity 0.3s; font-size: 0.85cqw; text-align: center; }
 .film__glow small { opacity: 0.7; }
-.film__gpin { position: relative; width: 4cqw; height: 4cqw; border-radius: 50% 50% 50% 0; rotate: -45deg; background: #fc3f1d; margin-bottom: 0.8cqw; }
+.film__gpin { position: relative; width: 2.3cqw; height: 2.3cqw; border-radius: 50% 50% 50% 0; rotate: -45deg; background: #fc3f1d; margin-bottom: 0.45cqw; }
 .film__gpin::after, .rv__pin::after { content: ''; position: absolute; inset: 31%; border-radius: 50%; background: #fff; }
 .film.is-tap .film__glow { opacity: 1; background: linear-gradient(#fff, #f1f2f6); color: #111; }
-.film__arm { position: absolute; left: 14%; top: 22%; width: 82%; height: 90%; border-radius: 40% 40% 10% 10%; background: #9aa5e2; box-shadow: 0 3cqw 5cqw -2cqw rgba(40, 46, 120, 0.25); }   /* рука — такой же силуэт, как люди */
+.film__arm { position: absolute; left: 14%; top: 22%; width: 82%; height: 90%; border-radius: 40% 40% 10% 10%; background: #9aa5e2; box-shadow: 0 1.8cqw 3cqw -1.2cqw rgba(40, 46, 120, 0.25); }   /* рука — такой же силуэт, как люди */
 
 /* ---------- План 2: отзыв крупно ---------- */
 .film__b { background: radial-gradient(circle at 50% 30%, #ffffff, #eef0f7); opacity: 0; }
-.rv { position: absolute; inset: 0; padding: 5cqw 6cqw 9cqw; display: flex; flex-direction: column; gap: 3cqw; font-size: 2.4cqw; will-change: transform; }
-.rv__head { display: flex; align-items: center; gap: 2cqw; }
+.rv { position: absolute; inset: 0; padding: 3.4cqw 4cqw 8cqw; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; column-gap: 3.4cqw; row-gap: 2cqw; font-size: 1.6cqw; will-change: transform; }
+.rv__field { grid-column: 2; grid-row: 1 / -1; }
+.rv__head { display: flex; align-items: center; gap: 1.4cqw; }
 .rv__head b { display: block; font-size: 1.5em; font-weight: 600; line-height: 1.1; }
 .rv__head small { color: #6b6c78; }
-.rv__pin { position: relative; flex: none; width: 4.6cqw; height: 4.6cqw; border-radius: 50% 50% 50% 0; rotate: -45deg; background: #fc3f1d; }
-.rv__stars { display: flex; gap: 2cqw; }
-.rv__stars i { width: 9cqw; height: 9cqw; background: #e3e3ea; transition: background 0.25s, scale 0.35s cubic-bezier(0.3, 1.8, 0.5, 1); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.rv__pin { position: relative; flex: none; width: 3cqw; height: 3cqw; border-radius: 50% 50% 50% 0; rotate: -45deg; background: #fc3f1d; }
+.rv__stars { display: flex; gap: 1.2cqw; align-self: center; }
+.rv__stars i { width: 5.4cqw; height: 5.4cqw; background: #e3e3ea; transition: background 0.25s, scale 0.35s cubic-bezier(0.3, 1.8, 0.5, 1); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 .rv__stars i.is-on { background: #ffb800; scale: 1.1; }
-.rv__field { flex: 1; padding: 2cqw 2.4cqw; border-radius: 2cqw; background: #f3f4f8; box-shadow: inset 0 0 0 0.2cqw #e2e4ee; line-height: 1.35; font-size: 2.9cqw; }
+.rv__field { padding: 1.6cqw 2cqw; border-radius: 1.6cqw; background: #f3f4f8; box-shadow: inset 0 0 0 0.15cqw #e2e4ee; line-height: 1.35; font-size: 2.2cqw; }
 .rv__caret { display: inline-block; width: 0.25cqw; height: 1.1em; vertical-align: -0.2em; background: #111; animation: rvCaret 1s steps(1) infinite; }
 @keyframes rvCaret { 50% { opacity: 0; } }
-.rv__send { padding: 1.8cqw; border-radius: 2cqw; background: #ffdb4d; text-align: center; font-weight: 600; transition: background 0.3s, color 0.3s; }
+.rv__send { padding: 1.2cqw; border-radius: 1.4cqw; background: #ffdb4d; text-align: center; font-weight: 600; transition: background 0.3s, color 0.3s; }
 .rv__send.is-sent { background: #1b9a4a; color: #fff; }
 
 /* ---------- План 3: рейтинг 4,0 → 5,0 ---------- */
 .film__d { background: radial-gradient(circle at 50% 40%, #ffffff, #eef0f7); opacity: 0; display: grid; place-items: center; }
-.rt { display: grid; justify-items: center; gap: 1.6cqw; margin-top: -6cqw; will-change: transform; }
-.rt__who { display: flex; align-items: center; gap: 1.6cqw; font-size: 2.2cqw; color: #55565f; }
-.rt__who .rv__pin { width: 3cqw; height: 3cqw; }
-.rt__num { font-size: 24cqw; font-weight: 600; line-height: 0.9; letter-spacing: -0.04em; color: #111; font-variant-numeric: tabular-nums; }
-.rt__stars { position: relative; font-size: 7cqw; letter-spacing: 0.1em; color: #e2e4ee; line-height: 1; }
+.rt { display: grid; grid-template-columns: auto auto; grid-template-areas: 'num who' 'num stars' 'num cnt'; align-items: center; justify-items: start; column-gap: 3cqw; row-gap: 1cqw; margin-top: -4cqw; will-change: transform; }
+.rt__who { grid-area: who; } .rt__num { grid-area: num; } .rt__stars { grid-area: stars; } .rt__cnt { grid-area: cnt; }
+.rt__who { display: flex; align-items: center; gap: 1.2cqw; font-size: 1.7cqw; color: #55565f; }
+.rt__who .rv__pin { width: 2.2cqw; height: 2.2cqw; }
+.rt__num { font-size: 19cqw; font-weight: 600; line-height: 0.9; letter-spacing: -0.04em; color: #111; font-variant-numeric: tabular-nums; }
+.rt__stars { position: relative; font-size: 5cqw; letter-spacing: 0.1em; color: #e2e4ee; line-height: 1; }
 .rt__fill { position: absolute; left: 0; top: 0; overflow: hidden; white-space: nowrap; color: #ffb800; width: 80%; }
-.rt__cnt { font-size: 2.2cqw; color: #1b9a4a; font-weight: 600; }
+.rt__cnt { font-size: 1.7cqw; color: #1b9a4a; font-weight: 600; }
 
 /* ---------- План 4: отъезд от телефона — клиент у кассы, очередь с букетами (SVG в index.html, стиль в illustrations.css) ---------- */
 .film__c { opacity: 0; }
-.film__cam2 { position: absolute; inset: 0; transform-origin: 62% 52%; will-change: transform; }
+.film__cam2 { position: absolute; inset: 0; transform-origin: 58% 51%; will-change: transform; }
 
 /* подпись плана */
-.film__cap { position: absolute; left: 2.4cqw; bottom: 2.4cqw; padding: 1.3cqw 2.2cqw; border-radius: 999px; display: flex; gap: 1.6cqw; align-items: baseline; color: var(--ink, #0b0b10); background: rgba(255, 255, 255, 0.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2cqw 4cqw -2cqw rgba(40, 46, 120, 0.3); z-index: 3; }
-.film__cap b { font-size: 2.04cqw; font-weight: 500; letter-spacing: -0.01em; }
-.film__cap span { color: #3340ff; font-size: 1.8cqw; }
+.film__cap { position: absolute; right: 1.6cqw; bottom: 1.6cqw; padding: 0.9cqw 1.6cqw; border-radius: 999px; display: flex; gap: 1.2cqw; align-items: baseline; color: var(--ink, #0b0b10); background: rgba(255, 255, 255, 0.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 1.2cqw 2.4cqw -1.2cqw rgba(40, 46, 120, 0.3); z-index: 3; }
+.film__cap b { font-size: 1.6cqw; font-weight: 500; letter-spacing: -0.01em; }
+.film__cap span { color: #3340ff; font-size: 1.4cqw; }
 

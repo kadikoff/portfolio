@@ -129,7 +129,7 @@
       // 2 (.3–.6): отзыв крупно · 3 (.6–.78): рейтинг 4,0 → 5,0 · 4 (.78–1): отъезд от кассы, очередь
       const zIn = sm(0.28, 0.33, s);
       cam.style.transform = `scale(${(L(1.55, 1, sm(0, 0.2, s)) * L(1, 4.5, zIn)).toFixed(4)})`;
-      cam.style.transformOrigin = `${L(50, 65, sm(0.2, 0.28, s)).toFixed(1)}% ${L(50, 62, sm(0.2, 0.28, s)).toFixed(1)}%`;
+      cam.style.transformOrigin = `${L(50, 59, sm(0.2, 0.28, s)).toFixed(1)}% ${L(50, 62, sm(0.2, 0.28, s)).toFixed(1)}%`;
       const hp = sm(0.06, 0.21, s);
       hand.style.transform = `translate(${L(40, 0, hp).toFixed(2)}%, ${L(80, 0, hp).toFixed(2)}%) rotate(${L(20, 0, hp).toFixed(2)}deg)`;
       F.classList.toggle('is-tap', s > 0.21 && s < 0.34);
@@ -223,12 +223,15 @@
         // это высота при показанной строке, и в неё карточка влезает всегда
         const pr = document.createElement('div'); pr.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100svh';
         sec.appendChild(pr); const svh = pr.offsetHeight; pr.remove();
-        const avail = Math.min(stickyEl.clientHeight, svh) - 72 - globe.offsetWidth - 74 - 30, maxW = stageEl.clientWidth;
+        const avail = Math.min(stickyEl.clientHeight, svh) - 72 - globe.offsetWidth - 74 - 30;
+        // все картинки одного размера: берём ширину, при которой влезает шаг с самым длинным текстом
+        let w = stageEl.clientWidth;
         nodes.forEach(n => {
           if (n.classList.contains('jr__node--row')) return;
           const ui = n.querySelector('.ui'), k = ui.offsetHeight / ui.offsetWidth, txt = n.offsetHeight - ui.offsetHeight;
-          n.style.setProperty('--uiw', Math.max(150, Math.min(maxW, (avail - txt) / k)).toFixed(0) + 'px');
+          w = Math.min(w, (avail - txt) / k);
         });
+        stageEl.style.setProperty('--uiw', Math.max(150, w).toFixed(0) + 'px');
         return;
       }
       const st = stageEl.getBoundingClientRect(), left = st.left + nodes[0].offsetLeft;
@@ -237,13 +240,15 @@
       stageEl.style.setProperty('--uiw', W.toFixed(0) + 'px');
       // невысокий экран (ноутбук 1280×720, телефон боком): карточка с текстом должна влезть по высоте,
       // иначе низ текста обрезается — тогда эту картинку делаем уже
+      // (все картинки одного размера — ужимаем сразу все до той, что влезает у шага с самым длинным текстом)
       const H = stageEl.clientHeight - 16;
+      let w = W;
       nodes.forEach(n => {
         if (n.classList.contains('jr__node--row')) return;
         const ui = n.querySelector('.ui'), k = ui.offsetHeight / ui.offsetWidth, txt = n.offsetHeight - ui.offsetHeight;
-        const w = (H - txt) / k;
-        if (w < W) n.style.setProperty('--uiw', Math.max(160, w).toFixed(0) + 'px');
+        w = Math.min(w, (H - txt) / k);
       });
+      if (w < W) stageEl.style.setProperty('--uiw', Math.max(160, w).toFixed(0) + 'px');
     };
     const sizeAll = () => { size(); uiWidth(); };
     sizeAll();
