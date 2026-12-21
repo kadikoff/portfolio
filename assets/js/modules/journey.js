@@ -456,6 +456,7 @@
       if (!tg) return;
       const g = tg; tg = null;
       if (g.mode !== 'drag') return;
+      gStart = NaN;   // жест наш, внутри блока: «начали выше блока» уже не про него
       const U = rawU(), d = U - STOPS[g.k0], dir = Math.abs(g.v) > 0.3 ? Math.sign(g.v) : Math.abs(d) > 0.12 ? Math.sign(d) : 0;
       const k = Math.max(0, Math.min(LASTS, g.k0 + dir));
       fromU = STOPS[k]; snapped = true;
@@ -470,8 +471,8 @@
       if (!mobile() || touching || tg || snapTw || free || now < bypassUntil || isNaN(p) || Math.abs(U - p) < 0.01) return false;
       // жест начали выше блока и влетели в него — встаём на заголовок; ниже — на финал
       const gs = gStart; gStart = NaN;
-      if (gs < STOPS[0] && U > STOPS[0] && U < STOPS[LASTS]) { halt(window.scrollY); fromU = STOPS[0]; snapped = true; snapTo(STOPS[0]); return true; }
-      if (gs > STOPS[LASTS] && U < STOPS[LASTS] && U > STOPS[0]) { halt(window.scrollY); fromU = STOPS[LASTS]; snapped = true; snapTo(STOPS[LASTS]); return true; }
+      if (gs < STOPS[0] - 0.02 && U > STOPS[0] && U < STOPS[LASTS]) { halt(window.scrollY); fromU = STOPS[0]; snapped = true; snapTo(STOPS[0]); return true; }
+      if (gs > STOPS[LASTS] + 0.02 && U < STOPS[LASTS] && U > STOPS[0]) { halt(window.scrollY); fromU = STOPS[LASTS]; snapped = true; snapTo(STOPS[LASTS]); return true; }
       if (p < STOPS[0] && U >= STOPS[0] && U < STOPS[LASTS]) { halt(yOf(STOPS[0])); fromU = STOPS[0]; snapped = true; return true; }          // влетели сверху — на заголовок
       if (p > STOPS[LASTS] && U <= STOPS[LASTS] && U > STOPS[0]) { halt(yOf(STOPS[LASTS])); fromU = STOPS[LASTS]; snapped = true; return true; }   // снизу — на финал
       if (U > STOPS[0] && U < STOPS[LASTS]) {                                     // уже внутри — на соседнюю остановку по ходу
@@ -487,7 +488,8 @@
       if (snapTw || snapped || touching || free || dragOn || now - movedAt < 160) return;
       if (SR.smooth.enabled && Math.abs(SR.smooth.target - y) > 1) return;
       snapped = true;
-      if (U <= 0 || U >= TOTAL) { fromU = Math.min(TOTAL, Math.max(0, U)); return; }
+      // за финалом (запас перед выходом из блока) не доводим: иначе лёгкий жест вниз тянет обратно, страница дёргается туда-сюда
+      if (U <= 0 || U >= TOTAL || U > STOPS[LASTS] + 0.01) { fromU = Math.min(TOTAL, Math.max(0, U)); gStart = NaN; return; }
       // по направлению движения: сдвинули хоть на 12 % — едем к следующей остановке в ту же сторону, иначе обратно
       const dir = Math.sign(U - fromU);
       let k = 0; STOPS.forEach((v, i) => { if (Math.abs(v - U) < Math.abs(STOPS[k] - U)) k = i; });
@@ -496,7 +498,7 @@
         if (nxt >= 0 && nxt < STOPS.length && (dir > 0 ? STOPS[nxt] >= U - 0.5 : STOPS[nxt] <= U + 0.5)) k = nxt;
       }
       // телефон: жест начали выше блока (или ниже) и остановились внутри — на заголовок (на финал)
-      if (mobile() && gStart < STOPS[0]) k = 0; else if (mobile() && gStart > STOPS[LASTS]) k = LASTS;
+      if (mobile() && gStart < STOPS[0] - 0.02) k = 0; else if (mobile() && gStart > STOPS[LASTS] + 0.02) k = LASTS;
       gStart = NaN;
       if (Math.abs(STOPS[k] - U) > 0.01) snapTo(STOPS[k]);
       fromU = Math.abs(STOPS[k] - U) > 0.01 ? STOPS[k] : U;   // отсюда считаем следующее движение (к этой остановке уже едем)
