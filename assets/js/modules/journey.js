@@ -164,7 +164,8 @@
        Вступление (INTRO: кнопки улетают под шар) → 8 карточек, карточка i стоит спереди при U = INTRO + i + 1 →
        финал (OUT_A: круг замыкается, «08 → 01»). Когда прокрутка остановилась, барабан доворачивается к ближайшей остановке. */
     const FI = Math.max(0, nodes.findIndex(n => n.querySelector('#nfcFilm')));   // шаг с фильмом про NFC
-    const HOLD0 = 0.12, INTRO = 1.6, OUT_A = 1, HOLD1 = 0.25;
+    // финал по длине как вступление: на телефоне переход с последней карточки на финал — зеркало перехода с заголовка на первую
+    const HOLD0 = 0.12, INTRO = 1.6, OUT_A = INTRO, HOLD1 = 0.25;
     const TOTAL = INTRO + N + OUT_A + HOLD1;
     const STOPS = [0, ...nodes.map((_, i) => INTRO + i + 1), INTRO + N + OUT_A];
     const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -215,6 +216,7 @@
     let stH = stickyEl.offsetHeight;   // высота «липкой» сцены (см. zone)
     // карточки — в отдельной обёртке-барабане (своя перспектива и маска сверху)
     const drumEl = document.createElement('div'); drumEl.className = 'jr__drum';
+    let navOn = false;   // индикатор приклеен к последней карточке (телефон, финал — navStick)
     nodes[0].before(drumEl); nodes.forEach(n => drumEl.appendChild(n));
     const dos = nodes.map(n => n.querySelector('.jr__do'));
     const setW = w => {
@@ -254,10 +256,12 @@
     // На вступлении кнопки стоят под заголовком (ПК — справа от шара, телефон — под шаром), при прокрутке их «засасывает» под шар —
     // летят с ускорением и вытягиваются по направлению полёта, вторая чуть отстаёт; на месте встают ровно
     const pills = Array.from(document.querySelectorAll('#jrActions .pill')), legendEl = sec.querySelector('.jr__legend');
-    let flyD = null, flyT = -1, drumH = 0;
+    const endEl = sec.querySelector('.jr__end');
+    let flyD = null, flyE = null, flyT = -1, flyW = null, drumH = 0;
     const measureFly = () => {
       pills.forEach(el => { el.style.transform = ''; });
-      flyT = -1;
+      endEl.style.cssText = ''; endK = -1;
+      flyT = -1; flyE = null;
       if (SR.env.reduced) { flyD = null; return; }
       // легенду меряем без сдвига «ухода» заголовка, иначе при перезагрузке посреди блока старт съезжает
       const lg = legendEl.getBoundingClientRect(), b0 = pills[0].getBoundingClientRect();
@@ -265,19 +269,22 @@
       // левый край первой кнопки — под левым краем легенды (на телефоне ближе к тексту)
       flyD = { x: lg.left - b0.left, y: lg.bottom - off + (mobile() ? 28 : 36) - b0.top };
       flyD.ih = window.innerHeight;
+      // телефон, финал: кнопки снизу встают под финальный текст так же, как на старте стоят под легендой
+      if (mobile()) { const er = endEl.getBoundingClientRect(); flyE = { x: lg.left - b0.left, y: er.bottom + 28 - b0.top, ih: flyD.ih }; }
     };
-    const fly = t => {
-      if (!flyD || Math.abs(t - flyT) < 0.0005) return;
-      flyT = t;
+    // t: 0 — кнопки под текстом, 1 — внизу экрана; f — куда (под легендой на старте или под финальным текстом)
+    const fly = (t, f = flyD) => {
+      if (!f || (f === flyW && (t === flyT || (Math.abs(t - flyT) < 0.0005 && t > 0 && t < 1)))) return;
+      flyT = t; flyW = f;
       // кнопки внизу ходят вместе с адресной строкой (на сколько выросло окно — на столько ниже), а текст стоит:
       // путь до места под текстом длиннее на столько же
-      const fy = flyD.y - (window.innerHeight - flyD.ih), ang = (Math.atan2(fy, flyD.x) * 180 / Math.PI).toFixed(2);
+      const fy = f.y - (window.innerHeight - f.ih), ang = (Math.atan2(fy, f.x) * 180 / Math.PI).toFixed(2);
       pills.forEach((el, i) => {
         const u = cl01((t - i * 0.1) / 0.9);
         if (u >= 1) { el.style.transform = ''; return; }
         const e = 0.5 - 0.5 * Math.cos(Math.PI * u);      // разгон до середины пути, потом плавное торможение
         const k = Math.sin(Math.PI * u);                  // лёгкое растяжение: сильнее всего на середине пути
-        el.style.transform = `translate(${(flyD.x * (1 - e)).toFixed(1)}px, ${(fy * (1 - e)).toFixed(1)}px) rotate(${ang}deg) scale(${(1 + 0.12 * k).toFixed(3)}, ${(1 - 0.08 * k).toFixed(3)}) rotate(${-ang}deg)`;
+        el.style.transform = `translate(${(f.x * (1 - e)).toFixed(1)}px, ${(fy * (1 - e)).toFixed(1)}px) rotate(${ang}deg) scale(${(1 + 0.12 * k).toFixed(3)}, ${(1 - 0.08 * k).toFixed(3)}) rotate(${-ang}deg)`;
       });
     };
     // Заголовок раздела при прокрутке уезжает наверх, уменьшается и остаётся там, пока крутятся карточки;
@@ -299,8 +306,18 @@
       drumEl.style.setProperty('--va', (bot - 6).toFixed(0) + 'px');
       drumEl.style.setProperty('--vb', (bot + 64).toFixed(0) + 'px');
     };
+    let endK = -1;
+    const applyEnd = k => {                // k: 0 — финального текста нет, 1 — стоит на месте
+      if (k === endK || (Math.abs(k - endK) < 0.001 && k > 0 && k < 1)) return;   // крайние значения — всегда точно
+      endK = k;
+      const o = cl01(1 - (1 - k) * 1.15);
+      endEl.style.opacity = o.toFixed(3);
+      endEl.style.transform = k < 1 ? `translateY(${(28 * (1 - k)).toFixed(1)}px)` : '';
+      endEl.style.filter = k < 1 && o > 0 ? `blur(${((1 - k) * 8).toFixed(1)}px)` : 'none';
+      endEl.style.visibility = o > 0 ? '' : 'hidden';
+    };
     const applyDock = k => {
-      if (!dock || Math.abs(k - dockK) < 0.001) return;
+      if (!dock || k === dockK || (Math.abs(k - dockK) < 0.001 && k > 0 && k < 1)) return;
       dockK = k;
       titleEl.style.transform = k ? `translate3d(${(dock.dx * k).toFixed(1)}px, ${(dock.dy * k).toFixed(1)}px, 0) scale(${(1 - (1 - dock.sc) * k).toFixed(4)})` : '';
       const o = cl01(1 - k * 1.15);
@@ -326,13 +343,30 @@
       { const i0 = navB[0].querySelector('i');                     // кружок стоит в кнопке с отступом слева (offsetLeft)
         navEl.style.left = Math.round(logoLeft() - stageEl.getBoundingClientRect().left - navTrack.offsetLeft - i0.offsetLeft) + 'px'; }
       const n = nodes[0], t = n.querySelector('.jr__tag'), sg = stageEl.getBoundingClientRect();
+      navEl.style.transform = ''; navEl.style.opacity = ''; navEl.style.transition = ''; navOn = false;
       const dot = navB[0].querySelector('i').getBoundingClientRect();
       const tagC = n.offsetTop - n.offsetHeight / 2 + t.offsetTop + t.offsetHeight / 2;
       drumEl.style.setProperty('--dsh', (dot.top + dot.height / 2 - sg.top - tagC).toFixed(1) + 'px');
+      // индикатор приходит с первой карточкой и уходит с последней — поворачивается вокруг той же оси (центр карточки; у всех карточек он один)
+      const nr = navEl.getBoundingClientRect(), last = nodes[N - 1];
+      navEl.style.transformOrigin = `0 ${(sg.top + last.offsetTop - nr.top).toFixed(1)}px`;
     };
     // высота видимой части окна (адресная строка показана — меньше): по ней кнопки внизу стоят над строкой (--ih в CSS),
     // и на неё же поправляем, куда кнопки прилетают под текст на старте — иначе они наезжают на подзаголовок
-    const setIH = () => { sec.style.setProperty('--ih', window.innerHeight + 'px'); stH = stickyEl.offsetHeight; flyT = -1; };
+    // Высота сцены --sh: наибольшая видимая высота окна при этой ширине (строка спрятана), но не меньше 100lvh.
+    // Не полагаемся только на lvh: в части браузеров он меньше реального окна со спрятанной строкой — сцена выходила
+    // короче экрана, кнопки уезжали за её низ. Высота только растёт, поэтому сцена не дёргается туда-сюда
+    let maxIH = 0, ihW = 0;
+    const lvhProbe = document.createElement('div'); lvhProbe.style.cssText = 'position:absolute;top:0;visibility:hidden;pointer-events:none;height:100vh;height:100lvh';
+    const setIH = () => {
+      const w = document.documentElement.clientWidth, ih = window.innerHeight;
+      if (w !== ihW) { ihW = w; maxIH = 0; }
+      sec.appendChild(lvhProbe); const lvh = lvhProbe.offsetHeight; lvhProbe.remove();
+      maxIH = Math.max(maxIH, ih, lvh);
+      sec.style.setProperty('--sh', maxIH + 'px');
+      sec.style.setProperty('--ih', ih + 'px');
+      stH = stickyEl.offsetHeight; flyT = -1;
+    };
     window.addEventListener('resize', setIH);
     const sizeAll = () => { setIH(); size(); uiWidth(); alignDrum(); measureDock(); measureFly(); };
     sizeAll();
@@ -542,6 +576,20 @@
       });
     };
     const drum = (D, fade = 0) => { if (drumH) drumM(D, fade); };
+    // Телефон: на подходе к первой карточке и на уходе последней индикатор будто приклеен к ней — та же плоскость, поворот и прозрачность
+    const navStick = (D, idx) => {
+      if (D == null || !drumH) {
+        if (navOn) { navOn = false; navEl.style.transform = ''; navEl.style.opacity = ''; navEl.style.transition = ''; }
+        return;
+      }
+      navOn = true;
+      const R = drumH * 0.94 / (2 * Math.sin(DRUM_A / 2)), d = idx - D, ad = Math.abs(d);
+      const o = ad <= 1 ? 1 - 0.84 * ad : Math.max(0, 0.16 * (1 - (ad - 1) / 0.8));
+      const a = d * DRUM_A, y = R * Math.sin(a), z = R * (Math.cos(a) - 1);
+      navEl.style.transition = 'none';
+      navEl.style.transform = `translateY(${y.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateX(${(-a * 180 / Math.PI).toFixed(2)}deg)`;
+      navEl.style.opacity = o.toFixed(3);
+    };
     // фильм NFC и действия на карточке идут по времени, пока карточка спереди
     let filmT = 0, actI = -9, actT = 0, prevT = performance.now();
     const FILM_S = 7.5, ACT_S = 1.1;
@@ -563,7 +611,7 @@
       }
       const U = cl01(-r.top / Math.max(sec.offsetHeight - stH, 1)) * TOTAL;   // ровно за прокруткой, без догоняния
       snapCheck(now, U);
-      let D, F, spin = 0, a, fade = 0, end = false, dk = 1;
+      let D, F, spin = 0, a, fade = 0, end = false, dk = 1, ue1 = -1;
       if (U < INTRO) {                                   // вступление: заголовок, снизу силуэт первой карточки
         const t0 = cl01((U - HOLD0) / (INTRO - HOLD0)), ui = 0.5 - 0.5 * Math.cos(Math.PI * t0);   // мягкая синусоида: заголовок уходит плавно
         spin = 1.4 * (1 - ui); D = L(-2.2, -1, ui); F = 0; a = -1; dk = ui;   // на старте карточки не видно (дальше 1,8 — прозрачная), силуэт поднимается снизу по ходу вступления
@@ -573,6 +621,10 @@
         D = i - 1 + g * g * (3 - 2 * g);
         F = Math.max(0, D);
         a = Math.round(D) >= 0 && Math.abs(D - Math.round(D)) < 0.5 ? Math.round(D) : -1;
+      } else if (mobile()) {                             // телефон, финал — зеркало вступления: та же синусоида и та же длина;
+        const t0 = cl01((U - INTRO - N) / (OUT_A - HOLD0)), ue = 0.5 - 0.5 * Math.cos(Math.PI * t0);   // у остановки финала — такая же полка
+        D = L(N - 1, N + 0.8, ue); F = N - 1 + ue; ue1 = ue;    // последняя карточка уходит по барабану вверх и тает
+        end = ue > 0.5; a = end ? -1 : N - 1;
       } else {                                           // финал: линия добегает до 01 и замыкает круг
         const u = cl01((U - INTRO - N) / OUT_A), e = ease(cl01(u / 0.7));
         F = L(N - 1, N, e); D = L(N - 1, N - 0.6, e); fade = e;
@@ -584,7 +636,14 @@
       frame(D, fade, a, end ? N - 1 : a, null, dt);
       if (end !== done) { done = end; sec.classList.toggle('is-done', end); navA = -2; }
       nav(Math.min(F, N - 1), a, a === FI ? filmT : (D > FI ? 1 : 0));
-      fly(cl01((U - HOLD0) / ((INTRO - HOLD0) * 0.9)));
+      navStick(ue1 >= 0 || (mobile() && D < 0) ? D : null, ue1 >= 0 ? N - 1 : 0);   // первая карточка приходит снизу с индикатором, последняя уходит с ним
+      if (ue1 >= 0 && flyE) {                            // телефон, финал: кнопки снизу поднимаются под финальный текст, текст проявляется
+        fly(cl01(1 - (ue1 - 0.1) / 0.9), flyE);          // как на старте, но в обратную сторону: под текстом встают ровно в конце
+        applyEnd(ue1);
+      } else {
+        fly(cl01((U - HOLD0) / ((INTRO - HOLD0) * 0.9)));
+        if (mobile()) applyEnd(0);
+      }
       applyDock(dk);
     });
     // общее для кадра: барабан, флажки, действия и фильм

@@ -160,12 +160,12 @@
   }
   /* сцена — 100lvh (окно со спрятанной адресной строкой) и не меняет высоту, когда строка прячется/появляется:
      иначе всё в блоке и граница с соседним блоком дёргаются. Кнопки стоят над строкой по --ih — видимой высоте окна (journey.js) */
-  .jr__sticky { display: block; padding: 0 var(--pad); height: 100vh; height: 100lvh; }
+  .jr__sticky { display: block; padding: 0 var(--pad); height: 100vh; height: 100lvh; height: var(--sh, 100lvh); }   /* --sh — journey.js */
   .jr__stage { height: 100%; perspective: 900px; perspective-origin: 50% 60%; }
   .jg { left: 50%; top: var(--top); width: var(--gl); translate: -50% 0; cursor: default; touch-action: pan-y; }
   .jg::before { inset: -14%; }
   .jg__floor { filter: blur(12px); }
-  .jg__actions { left: 0; right: 0; width: auto; bottom: 18px; bottom: calc(100lvh - var(--ih, 100lvh) + 14px + env(safe-area-inset-bottom)); }
+  .jg__actions { left: 0; right: 0; width: auto; bottom: 18px; bottom: calc(var(--sh, 100lvh) - var(--ih, 100lvh) + 14px + env(safe-area-inset-bottom)); }
   /* кнопки по общей сетке: от левого края KADIKOFF до правого края «Меню» — и под текстом, и внизу экрана */
   .jg__actions { justify-items: stretch; }
   .jg__btns { gap: 8px; width: 100%; }
@@ -203,7 +203,8 @@
   .jr__title { font-size: 32px; }
   .jr__sub { margin-top: 12px; font-size: 14px; }
   .jr__legend { font-size: 13px; }
-  .jr__end { width: 100%; }
+  /* финал на телефоне: стоит на месте, проявляется и гаснет по прокрутке (journey.js, applyEnd) — как подзаголовок на старте */
+  .jr__end { width: 100%; translate: 0 -50%; transition: none; }
   .jr__end-t { font-size: 28px; }
   .jr__node.is-active { scale: 1; }
   .jr__node .ui { width: var(--uiw); font-size: calc(var(--uiw) / 32); }
