@@ -9,7 +9,9 @@ window.SR = window.SR || {};
     touch: window.matchMedia('(hover: none), (pointer: coarse)').matches,
     reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     vw: document.documentElement.clientWidth || window.innerWidth,
-    vh: window.innerHeight
+    vh: window.innerHeight,
+    // слабое устройство (≤ 4 ядер или ≤ 4 ГБ памяти): тяжёлые эффекты упрощаются
+    low: (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4
   };
 
   SR.util = {

@@ -14,6 +14,8 @@
   SR.reveal();
   SR.roll();
   SR.optical();
+  if (SR.polish) SR.polish();
+  if (SR.grid) SR.grid();
   if (SR.imageGL) SR.imageGL();
   SR.loop.start();
 

@@ -9,7 +9,7 @@
   SR.header = function () {
     const h = $('#header');
     const logo = h.querySelector('.logo');
-    const darks = [$('#heroPanel')];
+    const darks = [$('#heroPanel'), $('#ctaPanel')].filter(Boolean);
     SR.loop.add(() => {
       // логотип белеет, когда под ним тёмная панель
       const lx = logo.getBoundingClientRect().left + 20;
@@ -138,31 +138,76 @@
     });
   };
 
-  /* ---------- Шоурил: карточка летит из манифеста в огромную рамку ---------- */
+  /* ---------- Шоурил: карточка летит из манифеста в огромную рамку, внутри — монтаж сайтов ---------- */
   SR.reel = function () {
     const card = $('#reelCard'), slidesBox = $('#reelSlides'), tint = $('#reelTint');
     const anchor = $('#reelAnchor'), frame = $('#reelFrame'), sec = $('#reel');
+    const R = D.reel, N = R.length;                       // только сайты без reel: false (content.js)
+    const env = SR.env, lite = env.touch || env.vw < 900, red = env.reduced;
 
-    // Внутри рамки по очереди листаются длинные скриншоты сайтов из карточек проектов
-    slidesBox.innerHTML = D.works.map((w, i) =>
-      `<div class="reel-card__slide${i === 0 ? ' is-active' : ''}" style="background-image:url('${w.long}')"></div>`).join('');
-    const slides = slidesBox.children, N = D.works.length;
-    const label = $('#reelLabel'), cap = $('#reelCap'), capTxt = cap.firstElementChild;
-    const capTitle = $('#reelCapTitle'), capTags = $('#reelCapTags'), capN = $('#reelCapN');
-    let capI = -1, slideI = 0, q = 0;
+    /* Монтаж. Прогресс шоурила f = 0…N, на каждый сайт отрезок 1.
+       Сайт «живёт» от начала входящей склейки до конца исходящей: u = 0…1.
+       Камера сайта: страница проезжает сверху вниз (s), камера медленно наезжает (z)
+       и чуть меняет ракурс (tx, ty — наклон в перспективе), px — сдвиг вбок.
+       У каждого сайта свой ход камеры, склейки чередуются: шторка, наезд со вспышкой, полосы. */
+    const TW = 0.28;                                      // длина склейки в долях отрезка
+    const CAMS = [
+      { z: [1.04, 1.12], tx: [0.00, 0.04], ty: [-0.14, 0.06], px: [-0.006, 0.006] },
+      { z: [1.13, 1.05], tx: [0.12, -0.06], ty: [0.03, -0.02], px: [0.008, -0.004] },
+      { z: [1.05, 1.14], tx: [-0.10, 0.06], ty: [0.08, -0.06], px: [-0.002, 0.008] },
+      { z: [1.05, 1.12], tx: [0.06, -0.03], ty: [-0.10, 0.07], px: [-0.008, 0.002] }
+    ];
+    const CUTS = [0, 1, 2];                               // 0 — шторка по диагонали, 1 — наезд с размытием и вспышкой, 2 — полосы
+    const cutOf = i => (red ? 3 : CUTS[i % CUTS.length]); // 3 — простое растворение (уменьшить движение)
+    const kz = lite ? 0.7 : 1, kt = lite ? 0.5 : 1;       // на телефоне камера спокойнее
+    const cam = (k, u, now) => {
+      const c = CAMS[k % CAMS.length], e = easeInOut(u);
+      const s = 0.015 + 0.8 * (u * 0.6 + smooth(0, 1, u) * 0.4);       // страница едет почти ровно, с мягким стартом
+      if (red) return { s, z: 1, tx: 0, ty: 0, px: 0 };
+      const br = lite ? 0 : Math.sin(now * 0.00045 + k * 1.7);       // едва заметное «дыхание» камеры (от прокрутки не зависит)
+      return {
+        s,
+        z: 1 + (lerp(c.z[0], c.z[1], e) - 1) * kz,
+        tx: (lerp(c.tx[0], c.tx[1], e) + br * 0.006) * kt,
+        ty: (lerp(c.ty[0], c.ty[1], e) + br * 0.004) * kt,
+        px: lerp(c.px[0], c.px[1], e) * kz
+      };
+    };
+
+    // без WebGL — те же сайты обычными слоями
+    slidesBox.innerHTML = R.map(w =>
+      `<div class="reel-card__slide" style="background-image:url('${w.long}')"></div>`).join('');
+    const slides = Array.from(slidesBox.children);
+
+    /* Подпись: тип проекта и название. Название разбито на буквы под маской —
+       при смене старое уезжает вверх, новое поднимается снизу волной букв. */
+    const label = $('#reelLabel'), cap = $('#reelCap'), capTxt = $('#reelCapTxt');
+    const capTitle = $('#reelCapTitle'), capTags = $('#reelCapTags'), capN = $('#reelCapN'), bar = $('#reelBar');
+    bar.innerHTML = R.map(() => '<i><b></b></i>').join('');
+    const bars = Array.from(bar.querySelectorAll('b'));
+    let capI = -1, swapT = 0;
+    const pad = n => String(n).padStart(2, '0');
+    const fill = i => {
+      capTitle.innerHTML = Array.from(R[i].title).map((ch, k) =>
+        `<span class="reel__ch" style="--d:${k}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+      capTags.textContent = R[i].kind;
+      capN.textContent = pad(i + 1) + ' / ' + pad(N);
+      if (SR.optical.run) SR.optical.run();
+    };
     const setCap = i => {
       if (i === capI) return;
       const first = capI < 0; capI = i;
-      const fill = () => {
-        capTitle.textContent = D.works[i].title;
-        capTags.textContent = D.works[i].tags.join(' • ');
-        capN.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(N).padStart(2, '0');
-        capTxt.classList.remove('is-swap');
-        if (SR.optical.run) SR.optical.run();
-      };
-      if (first) return fill();
-      capTxt.classList.add('is-swap');
-      clearTimeout(setCap.t); setCap.t = setTimeout(fill, 300);
+      clearTimeout(swapT);
+      if (first) { fill(i); return; }
+      cap.classList.remove('is-pre');
+      cap.classList.add('is-out');                       // старое уходит вверх под маску
+      swapT = setTimeout(() => {
+        fill(capI);
+        cap.classList.add('is-pre');                      // новое мгновенно встаёт под маску снизу…
+        cap.classList.remove('is-out');
+        void cap.offsetWidth;
+        cap.classList.remove('is-pre');                   // …и поднимается
+      }, red ? 120 : 380);
     };
     setCap(0);
 
@@ -170,25 +215,62 @@
     card.addEventListener('click', go);
     card.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 
-    let p = 0, shown = true;
-    SR.loop.add(() => {
-      const vh = SR.env.vh;
+    // запасной вариант без WebGL: камера — CSS-трансформом, склейки — clip-path
+    const camCss = c => `perspective(1500px) rotateX(${(-c.ty * 38).toFixed(2)}deg) rotateY(${(c.tx * 38).toFixed(2)}deg) translateX(${(-c.px * 100).toFixed(2)}%) scale(${c.z.toFixed(4)})`;
+    let shownSl = [];
+    const cssSlides = (st, c1, c2) => {
+      const on = st.t > 0 ? [st.i, st.j] : [st.i];
+      shownSl.forEach(k => { if (!on.includes(k)) { const s = slides[k].style; s.opacity = 0; s.clipPath = ''; s.filter = ''; } });
+      shownSl = on;
+      const A = slides[st.i].style, t = st.t;
+      A.opacity = 1; A.zIndex = 1; A.clipPath = ''; A.filter = '';
+      A.backgroundPositionY = (c1.s * 100).toFixed(2) + '%';
+      let tA = camCss(c1);
+      if (t > 0) {
+        const B = slides[st.j].style;
+        B.zIndex = 2; B.opacity = 1; B.filter = ''; B.clipPath = '';
+        B.backgroundPositionY = (c2.s * 100).toFixed(2) + '%';
+        let tB = camCss(c2);
+        if (st.cut === 0) {
+          const x = lerp(116, -16, t);
+          B.clipPath = `polygon(${x + 11}% 0, 100% 0, 100% 100%, ${x - 11}% 100%)`;
+          tA = `translateX(${(-t * 8).toFixed(2)}%) ` + tA; tB = `translateX(${((1 - t) * 18).toFixed(2)}%) ` + tB;
+        } else if (st.cut === 1) {
+          const k = t < 0.5 ? t * 2 : (1 - t) * 2, f = Math.exp(-Math.pow((t - 0.5) / 0.1, 2));
+          if (t < 0.5) { B.opacity = 0; tA = tA + ` scale(${(1 + 0.5 * k * k).toFixed(3)})`; A.filter = `brightness(${(1 + f * 2).toFixed(2)})`; }
+          else { tB = tB + ` scale(${(1 + 0.35 * k * k).toFixed(3)})`; B.filter = `brightness(${(1 + f * 2).toFixed(2)})`; }
+        } else if (st.cut === 2) {
+          B.clipPath = `inset(${((1 - t) * 100).toFixed(2)}% 0 0 0)`;
+          tA = `translateY(${(-t * 12).toFixed(2)}%) ` + tA; tB = `translateY(${((1 - t) * 16).toFixed(2)}%) ` + tB;
+        } else B.opacity = smooth(0, 1, t).toFixed(3);
+        B.transform = tB;
+      }
+      A.transform = tA;
+    };
+
+    let p = 0, q = 0, shown = true;
+    SR.loop.add(now => {
+      const vh = env.vh;
       const rs = sec.getBoundingClientRect();
       const target = clamp(1 - rs.top / vh, 0, 1);
       p = lerp(p, target, 0.14);
-      // Сайты: после того как карточка встала в рамку, прогресс 0…1 делится на N отрезков.
-      // В своём отрезке сайт прокручивается сверху вниз, последние 30% — волна к следующему.
+      // после того как карточка встала в рамку — монтаж по прогрессу q (тоже от прокрутки, поэтому назад идёт так же)
       q = lerp(q, clamp(-rs.top / Math.max(sec.offsetHeight - vh, 1), 0, 1), 0.14);
       const f = q * N, i = Math.min(N - 1, Math.floor(f)), loc = f - i;
-      const last = i === N - 1, T0 = 0.7;
-      const t = last ? 0 : smooth(T0, 1, loc);
-      SR.reelSites = { i, j: Math.min(N - 1, i + 1), s1: last ? loc : Math.min(1, loc / 0.95), s2: 0, t };
-      setCap(t > 0.5 ? i + 1 : i);
+      const cutting = i < N - 1 && loc > 1 - TW;
+      const t = cutting ? smooth(0, 1, (loc - (1 - TW)) / TW) : 0;
+      const j = Math.min(N - 1, i + 1);
+      const uOf = k => clamp((f - k + TW) / (1 + TW), 0, 1);
+      const c1 = cam(i, uOf(i), now), c2 = cam(j, uOf(j), now);
+      const st = SR.reelSites = { i, j, t, cut: cutOf(i), c1, c2 };
+      setCap(t > 0.5 ? j : i);
+      const cur = t > 0.5 ? j : i;
+      bars.forEach((b, k) => { const v = k < cur ? 1 : k > cur ? 0 : (cur === i ? clamp(loc / (1 - TW), 0, 1) : 0); b.style.transform = `scaleX(${v.toFixed(3)})`; });
+
       const lab = 1 - smooth(0, 0.035, q);                 // «Смотреть работы» уходит, появляется подпись сайта
-      label.style.opacity = lab; slidesBox.style.setProperty('--vig', lab.toFixed(3)); cap.style.opacity = (1 - lab) * smooth(0.9, 1, p);
-      const si = t > 0.5 ? i + 1 : i;
-      if (si !== slideI) { slides[slideI].classList.remove('is-active'); slides[si].classList.add('is-active'); slideI = si; }
-      slides[si].style.backgroundPositionY = ((si === i ? SR.reelSites.s1 : SR.reelSites.s2) * 100).toFixed(2) + '%';
+      label.style.opacity = lab; slidesBox.style.setProperty('--vig', lab.toFixed(3));
+      cap.style.opacity = (1 - lab) * smooth(0.9, 1, p);
+      cap.classList.toggle('is-on', lab < 0.5);
       const e = easeInOut(p);
       const a = anchor.getBoundingClientRect(), b = frame.getBoundingClientRect();
       const x = lerp(a.left, b.left, e), y = lerp(a.top, b.top, e);
@@ -208,12 +290,12 @@
       const s0 = card.style;
       s0.left = x + 'px'; s0.top = y + 'px'; s0.width = w + 'px'; s0.height = h + 'px';
       s0.setProperty('--w', w + 'px');
-      if (card.classList.contains('is-gl')) { s0.transform = ''; s0.borderRadius = ''; return; }   // гнёт WebGL
-      // без WebGL — CSS-изгиб
+      if (card.classList.contains('is-gl')) { s0.transform = ''; s0.borderRadius = ''; return; }   // гнёт и монтирует WebGL
+      // без WebGL — CSS-изгиб и тот же монтаж слоями
+      cssSlides(st, c1, c2);
       const rad = 20;
-      const s = card.style;
-      s.transform = `perspective(1600px) rotateY(${(-bend * 6).toFixed(2)}deg) rotateX(${(bend * 3).toFixed(2)}deg)`;
-      s.borderRadius = `${rad}px ${rad + bend * 70}px ${rad}px ${rad}px / ${rad}px ${rad + bend * 160}px ${rad}px ${rad}px`;
+      s0.transform = `perspective(1600px) rotateY(${(-bend * 6).toFixed(2)}deg) rotateX(${(bend * 3).toFixed(2)}deg)`;
+      s0.borderRadius = `${rad}px ${rad + bend * 70}px ${rad}px ${rad}px / ${rad}px ${rad + bend * 160}px ${rad}px ${rad}px`;
       tint.style.opacity = tintV;
       slidesBox.style.filter = `grayscale(${tintV.toFixed(3)})`;
     });

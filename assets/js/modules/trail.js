@@ -4,7 +4,7 @@
    курсора рисуются мягкие пятна — чем быстрее мышь, тем шире след.
    На сенсорных экранах выключен. */
 (function () {
-  if (SR.env.touch || SR.env.reduced) return;
+  if (SR.env.touch || SR.env.reduced || SR.env.low) return;
 
   const SCALE = 0.35;                                   // низкое разрешение = мягкие края даром
   const cv = document.createElement('canvas');

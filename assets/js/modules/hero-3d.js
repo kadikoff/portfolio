@@ -1,7 +1,7 @@
-/* Hero-сцена на Three.js: плотная куча крупных «крестовин»-фитингов
-   (серые матовые, чёрные глянцевые, синие). Физика как на lusion.co:
-   тянутся к центру и медленно кружат, сталкиваются и закручивают друг друга,
-   курсор — невидимый цилиндр, мгновенно выдавливает в куче дыру; клик — «взрыв». */
+/* Hero-сцена на Three.js: плотная куча предметов ремесла — окна браузера, облачка чата,
+   стрелки курсора, шестерни, буквы «K», капсулы и шары (синий, чёрный лак, белая керамика,
+   стекло, хром). Тянутся к центру и медленно кружат, сталкиваются и закручивают друг друга,
+   курсор — невидимый цилиндр, выдавливает в куче дыру; клик — «взрыв». */
 (function () {
   const canvas = document.getElementById('heroGl');
   if (!canvas || !window.THREE) return;
@@ -39,84 +39,167 @@
   key.shadow.normalBias = 0.03;
   key.shadow.radius = 4;
   scene.add(key);
-  // фон панели внутри сцены (нужен для постобработки): тёмный радиальный градиент
-  (function () {
-    const c = document.createElement('canvas'); c.width = c.height = 512;
-    const g = c.getContext('2d');
-    const gr = g.createRadialGradient(256, 210, 10, 256, 256, 360);
-    gr.addColorStop(0, '#22232b'); gr.addColorStop(0.6, '#15161b'); gr.addColorStop(1, '#0d0e11');
-    g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
-    const tex = new T.CanvasTexture(c);
-    tex.encoding = T.sRGBEncoding;
-    scene.background = tex;
-  })();
+  // фон панели: ровный нейтральный графит. Раньше здесь была растянутая радиальная текстура —
+  // в широкой панели она давала видимый эллипс, а тёмные тона в 8-битном буфере — зеленоватые полосы.
+  // Мягкий свет по центру теперь рисует finalPass в sRGB, круглый (с учётом пропорций) и с дизерингом.
+  const BG = 0x121215;
+  scene.background = new T.Color(BG).convertSRGBToLinear();
   const rim = new T.DirectionalLight(0xffffff, 0.9);
   rim.position.set(8, -4, -6);
   scene.add(rim);
   scene.add(new T.AmbientLight(0xffffff, 0.15));
 
-  /* ---------- Геометрия: толстый «рукав» с плоским торцом и отверстием ----------
-     Пропорции сняты с lusion.co: диаметр рукава ≈ 1/3 размаха крестовины,
-     торец плоский с небольшой фаской, в центре — отверстие. */
-  function armGeometry() {
-    const R = 0.46, r = 0.13, L = 1.32, bev = 0.07, depth = 0.32;
-    // профиль идёт снизу вверх по внешней стенке → по торцу внутрь → в отверстие:
-    // при таком обходе все нормали смотрят наружу
-    const pts = [new T.Vector2(R, 0), new T.Vector2(R, L - bev)];
-    for (let i = 1; i <= 6; i++) {                     // скруглённая фаска
-      const a = (i / 6) * Math.PI / 2;
-      pts.push(new T.Vector2(R - bev + Math.cos(a) * bev, L - bev + Math.sin(a) * bev));
+  /* ---------- Геометрия: предметы ремесла владельца ----------
+     окно браузера (сайты), облачко чата (боты), стрелка курсора, шестерня (CRM/автоматизация),
+     буква «K», капсула и шар. Всё — выдавленные контуры с мягкой фаской. */
+  const SEG = touch ? 3 : 5, CS = touch ? 10 : 16;
+  // сглаженные нормали с порогом излома: фаска гладкая, грань с торцом — чёткая
+  function crease(g, angle) {
+    g = g.index ? g.toNonIndexed() : g;
+    g.computeVertexNormals();
+    const pos = g.attributes.position.array, nor = g.attributes.normal.array, n = pos.length / 3;
+    const map = new Map(), key = i => Math.round(pos[i * 3] * 1e4) + '|' + Math.round(pos[i * 3 + 1] * 1e4) + '|' + Math.round(pos[i * 3 + 2] * 1e4);
+    for (let i = 0; i < n; i++) { const k = key(i); (map.get(k) || map.set(k, []).get(k)).push(i); }
+    const cos = Math.cos(angle), out = new Float32Array(nor.length);
+    for (let i = 0; i < n; i++) {
+      let x = 0, y = 0, z = 0;
+      for (const j of map.get(key(i))) {
+        if (nor[i * 3] * nor[j * 3] + nor[i * 3 + 1] * nor[j * 3 + 1] + nor[i * 3 + 2] * nor[j * 3 + 2] >= cos) { x += nor[j * 3]; y += nor[j * 3 + 1]; z += nor[j * 3 + 2]; }
+      }
+      const l = Math.hypot(x, y, z) || 1;
+      out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l;
     }
-    pts.push(new T.Vector2(r, L));                     // плоский торец
-    pts.push(new T.Vector2(r, L - depth));             // стенка отверстия
-    pts.push(new T.Vector2(0.0001, L - depth));        // дно
-    return new T.LatheGeometry(pts, 48);
+    g.setAttribute('normal', new T.BufferAttribute(out, 3));
+    return g;
   }
-  /* Склейка геометрий без BufferGeometryUtils */
-  function merge(geos) {
-    const pos = [], nor = [];
-    geos.forEach(g => {
-      const ng = g.index ? g.toNonIndexed() : g;
-      pos.push(...ng.attributes.position.array);
-      nor.push(...ng.attributes.normal.array);
-    });
-    const out = new T.BufferGeometry();
-    out.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-    return out;
+  function extrude(shape, depth, bev) {
+    const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: SEG, curveSegments: CS });
+    g.center();
+    return crease(g, 0.7);
   }
-  function fitting(dirs) {
-    const arm = armGeometry();
-    const parts = dirs.map(d => {
-      const g = arm.clone();
-      g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(...d)));
-      return g;
-    });
-    parts.push(new T.SphereGeometry(0.5, 40, 28));    // узел в центре: чуть толще рукава — мягкий переход
-    return merge(parts);
+  function rrect(w, h, r, s) {
+    s = s || new T.Shape();
+    const x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
+    s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+    s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+    s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+    return s;
   }
-  const X = [1, 0, 0], NX = [-1, 0, 0], Y = [0, 1, 0], NY = [0, -1, 0], Z = [0, 0, 1], NZ = [0, 0, -1];
-  const GEO = [
-    fitting([X, NX, Y, NY, Z, NZ]),                   // 6 рукавов — основная форма у Lusion
-    fitting([X, NX, Y, NY, Z]),                       // 5 рукавов
-    fitting([X, NX, Y, NY])                           // плоский крест
-  ];
+  function poly(pts) { const s = new T.Shape(); pts.forEach((p, i) => (i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]))); s.closePath(); return s; }
+  const dotGeo = new T.SphereGeometry(1, 20, 14);
 
-  /* Материалы: серый матовый, чёрный глянцевый, синий бархатный и синий глянцевый */
-  const MAT = [
-    new T.MeshPhysicalMaterial({ color: 0x76787f, roughness: 0.6, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.35, envMapIntensity: 0.5 }),
-    new T.MeshPhysicalMaterial({ color: 0x010101, roughness: 0.35, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.55 }),
-    new T.MeshPhysicalMaterial({ color: 0x0310b8, roughness: 0.85, metalness: 0, sheen: 0.6, sheenColor: new T.Color(0x2a3cff), sheenRoughness: 0.6, envMapIntensity: 0.25 }),
-    new T.MeshPhysicalMaterial({ color: 0x020cc8, roughness: 0.35, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.35 })
+  // окно браузера: корпус, утопленный «экран», три точки и пара строк вёрстки
+  const G_WIN = extrude(rrect(2.3, 1.62, 0.24), 0.24, 0.08);
+  const G_SCR = extrude(rrect(2.02, 1.12, 0.1), 0.02, 0.02);
+  const G_BAR = extrude(rrect(1, 0.14, 0.07), 0.02, 0.02);
+  // облачко чата с хвостиком
+  const G_CHAT = (function () {
+    const w = 2, h = 1.36, r = 0.56, x = -w / 2, y = -h / 2, s = new T.Shape();
+    s.moveTo(x + 0.62, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
+    s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+    s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+    s.lineTo(x, y + 0.34);
+    s.quadraticCurveTo(x, y - 0.02, x - 0.16, y - 0.36);
+    s.quadraticCurveTo(x + 0.3, y - 0.3, x + 0.62, y);
+    return extrude(s, 0.36, 0.1);
+  })();
+  // стрелка курсора
+  const G_ARROW = extrude(poly([[0, 0.95], [0, -0.75], [0.4, -0.38], [0.66, -0.98], [0.92, -0.87], [0.66, -0.28], [1.18, -0.28]]), 0.22, 0.07);
+  // шестерня с отверстием
+  const G_GEAR = (function () {
+    const s = new T.Shape(), N = 9, R1 = 0.96, R0 = 0.74;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2, t = Math.PI * 2 / N;
+      const pts = [[R0, a], [R1, a + t * 0.16], [R1, a + t * 0.44], [R0, a + t * 0.6]];
+      pts.forEach(([r, b], k) => (i || k ? s.lineTo(Math.cos(b) * r, Math.sin(b) * r) : s.moveTo(Math.cos(b) * r, Math.sin(b) * r)));
+    }
+    s.closePath();
+    const hole = new T.Path(); hole.absarc(0, 0, 0.32, 0, Math.PI * 2, true); s.holes.push(hole);
+    return extrude(s, 0.34, 0.06);
+  })();
+  // буква «K» — инициал
+  const G_K = extrude(poly([[-0.72, -1], [-0.32, -1], [-0.32, -0.3], [0.3, -1], [0.82, -1], [0.04, -0.12], [0.78, 1], [0.27, 1], [-0.32, 0.3], [-0.32, 1], [-0.72, 1]]), 0.42, 0.07);
+  const G_PILL = new T.CapsuleGeometry(0.4, 1.15, 10, 24);
+  const G_BALL = new T.SphereGeometry(0.74, 48, 32);
+
+  /* Материалы: синий глянец и синий «бархат», чёрный лак, белая керамика, стекло, хром */
+  const C = h => new T.Color(h).convertSRGBToLinear();   // цвета палитры заданы в sRGB
+  const glass = !touch;                                // пропускание света — лишний проход, на телефоне хром
+  const M = {
+    blue: new T.MeshPhysicalMaterial({ color: C(0x2b38ff), roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.6 }),
+    velvet: new T.MeshPhysicalMaterial({ color: C(0x1a26e0), roughness: 0.8, sheen: 0.8, sheenColor: C(0x5a6cff), sheenRoughness: 0.5, envMapIntensity: 0.35 }),
+    black: new T.MeshPhysicalMaterial({ color: C(0x050506), roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.7 }),
+    white: new T.MeshPhysicalMaterial({ color: C(0xe6e6ea), roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.55 }),
+    chrome: new T.MeshPhysicalMaterial({ color: C(0xd8dbe4), metalness: 1, roughness: 0.1, envMapIntensity: 1.1 }),
+    glass: glass
+      ? new T.MeshPhysicalMaterial({ color: C(0xdfe4ff), metalness: 0, roughness: 0.04, transmission: 1, thickness: 0.9, ior: 1.5, clearcoat: 1, clearcoatRoughness: 0.02, attenuationColor: C(0x9aa6ff), attenuationDistance: 2.4, envMapIntensity: 1 })
+      : null
+  };
+  if (!glass) M.glass = M.chrome;
+
+  /* Сборка предмета: основная форма + мелкие детали (детали не участвуют в столкновениях) */
+  function part(geo, mat, x, y, z, sx, sy, sz) {
+    const m = new T.Mesh(geo, mat);
+    m.position.set(x || 0, y || 0, z || 0);
+    if (sx) m.scale.set(sx, sy, sz);
+    m.castShadow = true;
+    m.receiveShadow = !sx;                             // мелкие детали без приёма теней — без «полос»
+    return m;
+  }
+  const KIND = {
+    win(a, b, c) {
+      const g = new T.Group(), f = 0.2;                 // f — лицевая плоскость корпуса
+      g.add(part(G_WIN, a));
+      g.add(part(G_SCR, b, 0, -0.16, f, 1, 1, 1));
+      [-0.86, -0.68, -0.5].forEach(x => g.add(part(dotGeo, c, x, 0.6, f, 0.06, 0.06, 0.03)));
+      g.add(part(G_BAR, c, -0.28, 0.12, f + 0.03, 1.1, 1, 1));
+      g.add(part(G_BAR, a, -0.42, -0.14, f + 0.03, 0.7, 0.7, 1));
+      g.add(part(G_BAR, a, -0.42, -0.36, f + 0.03, 0.5, 0.7, 1));
+      return g;
+    },
+    chat(a, b) {
+      const g = new T.Group();
+      g.add(part(G_CHAT, a));
+      [-0.4, 0, 0.4].forEach(x => g.add(part(dotGeo, b, x + 0.05, 0.02, 0.26, 0.13, 0.13, 0.07)));
+      return g;
+    },
+    arrow: a => part(G_ARROW, a),
+    gear: a => part(G_GEAR, a),
+    k: a => part(G_K, a),
+    pill: a => part(G_PILL, a),
+    ball: a => part(G_BALL, a)
+  };
+  // радиус описанной сферы — грубая проверка «могут ли вообще коснуться»
+  const RAD = { win: 1.42, chat: 1.36, arrow: 1.06, gear: 1.02, k: 1.16, pill: 1.02, ball: 0.76 };
+  // точная форма для столкновений: набор шаров в координатах предмета [x, y, z, r].
+  // Плоские предметы (окно, облачко, шестерня) — «плитка» из шаров, у капсулы — три шара по оси.
+  // Так плоские вещи ложатся друг на друга плотно, но не проходят насквозь.
+  const SPH = {
+    win: [[-0.72, 0.36, 0, 0.46], [0, 0.36, 0, 0.46], [0.72, 0.36, 0, 0.46], [-0.72, -0.36, 0, 0.46], [0, -0.36, 0, 0.46], [0.72, -0.36, 0, 0.46]],
+    chat: [[-0.4, 0.06, 0, 0.62], [0.4, 0.06, 0, 0.62], [-0.98, -0.48, 0, 0.24]],
+    arrow: [[-0.36, 0.5, 0, 0.36], [-0.12, -0.05, 0, 0.44], [0.3, -0.38, 0, 0.36], [0.2, -0.76, 0, 0.26]],
+    gear: [[0.48, 0, 0, 0.5], [-0.48, 0, 0, 0.5], [0, 0.48, 0, 0.5], [0, -0.48, 0, 0.5]],
+    k: [[-0.55, 0.55, 0, 0.36], [-0.55, -0.55, 0, 0.36], [-0.05, 0, 0, 0.4], [0.4, 0.58, 0, 0.4], [0.42, -0.6, 0, 0.4]],
+    pill: [[0, 0.58, 0, 0.42], [0, 0, 0, 0.42], [0, -0.58, 0, 0.42]],
+    ball: [[0, 0, 0, 0.76]]
+  };
+  // подобранная колода: что и в каком материале, первые элементы — главные (на телефоне берём начало)
+  const DECK = [
+    ['win', 'white', 'black', 'blue'], ['chat', 'blue', 'white'], ['k', 'black'], ['ball', 'glass'],
+    ['arrow', 'white'], ['gear', 'velvet'], ['pill', 'black'], ['win', 'black', 'blue', 'white'],
+    ['k', 'blue'], ['chat', 'white', 'blue'], ['arrow', 'blue'], ['ball', 'white'],
+    ['gear', 'chrome'], ['pill', 'blue'], ['k', 'white'], ['chat', 'black', 'blue'],
+    ['arrow', 'black'], ['win', 'blue', 'white', 'white'], ['ball', 'blue'], ['pill', 'white'],
+    ['k', 'glass'], ['gear', 'white']
   ];
 
   /* ---------- Тела ---------- */
-  const COUNT = touch ? 14 : 22;
-  const RADIUS = 1.12;                                 // радиус «шара» тела для столкновений
+  const COUNT = touch ? 13 : 20;
   const bodies = [];
   for (let i = 0; i < COUNT; i++) {
-    const g = i % 5 === 4 ? 2 : (i % 3 === 2 ? 1 : 0);
-    const mesh = new T.Mesh(GEO[g], MAT[i % 4]);
+    const [kind, ...mats] = DECK[i % DECK.length];
+    const mesh = KIND[kind](...mats.map(m => M[m]));
     const dir = new T.Vector3().randomDirection();
     const b = {
       mesh,
@@ -124,10 +207,12 @@
       v: new T.Vector3(),
       q: new T.Quaternion().random(),
       w: new T.Vector3((Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8),
-      s: 0.92 + Math.random() * 0.16
+      s: 0.82 + Math.random() * 0.16
     };
+    b.r = RAD[kind] * b.s;
+    b.sph = SPH[kind].map(([x, y, z, r]) => ({ o: new T.Vector3(x, y, z).multiplyScalar(b.s), r: r * b.s, w: new T.Vector3() }));
+    b.m = b.r * b.r * b.r;                              // «масса» ~ объём: мелочь отлетает от крупного
     mesh.scale.setScalar(b.s);
-    mesh.castShadow = mesh.receiveShadow = true;
     bodies.push(b);
     scene.add(mesh);
   }
@@ -156,7 +241,9 @@
   let composer = null, bokeh = null, finalPass = null;
   const hasPost = T.EffectComposer && T.RenderPass && T.ShaderPass && T.UnrealBloomPass;
   if (hasPost) {
-    composer = new T.EffectComposer(renderer);
+    // буфер с плавающей точкой: тёмные градиенты без ступенек и цветных полос
+    const rt = new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType });
+    composer = new T.EffectComposer(renderer, rt);
     composer.addPass(new T.RenderPass(scene, camera));
     if (T.BokehPass && !touch) {
       // фокус на центре облака: дальние и ближние крестовины слегка размыты
@@ -176,8 +263,11 @@
           float ca = dot(d, d) * 0.003;                       // хроматическая аберрация к краям
           vec3 c = vec3(texture2D(tDiffuse, vUv + d * ca).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - d * ca).b);
           c = toSRGB(max(c, 0.0));
-          c *= 1.0 - 0.45 * dot(d, d);                        // виньетка
-          c += (hash(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.05;   // зерно плёнки
+          vec2 q = d * vec2(uRes.x / uRes.y, 1.0);            // круг, а не эллипс по пропорциям панели
+          float glow = 1.0 - smoothstep(0.0, 0.95, length(q - vec2(0.0, 0.06)));
+          c += vec3(0.034, 0.034, 0.038) * glow * glow;       // мягкий нейтральный свет за кучей
+          c *= 1.0 - 0.32 * dot(d, d);                        // виньетка
+          c += (hash(vUv * uRes + fract(uTime) * 100.0) - 0.5) * (1.5 / 255.0);   // только невидимый дизеринг против полос, не зерно
           gl_FragColor = vec4(c, 1.0);
         }`
     });
@@ -198,9 +288,11 @@
     }
     camera.aspect = w / h;
     // узкий экран — отъезжаем, чтобы облако влезло
-    camera.position.z = w / h < 1 ? 15 : 10.5;      // близко: крестовины крупные, как у Lusion
+    camera.position.z = w / h < 1 ? 15 : 11.5;      // близко: предметы крупные, куча занимает панель
     camera.updateProjectionMatrix();
     wide = w / h > 1.2 ? 0.75 : 1;
+    // куча чуть выше середины: внизу панели крупный заголовок и кнопка
+    center.set(0, w / h < 1 ? 1.0 : 0.55, 0);
     MOUSE_R = w / h < 1 ? 1.6 : 1.9;
   }
   resize();
@@ -211,6 +303,8 @@
 
   SR.gl = SR.gl || { intro: 0, introTarget: 0 };
   const tmp = new T.Vector3(), rv = new T.Vector3(), dq = new T.Quaternion();
+  const nrm = new T.Vector3(), arm = new T.Vector3(), arm2 = new T.Vector3();
+  const ITER = touch ? 2 : 3;
 
   SR.loop.add((now, dt) => {
     if (!visible || SR.paused) return;
@@ -250,7 +344,7 @@
       // резкое движение пробивает в куче дыру, неподвижный курсор почти не мешает
       tmp.set(b.p.x - mouse.x, b.p.y - mouse.y, 0);
       const md = tmp.length();
-      const MR = mouseR + RADIUS * b.s * 0.45;
+      const MR = mouseR + b.r * 0.45;
       if (md < MR && md > 0.0001) {
         tmp.multiplyScalar(1 / md);
         const push = MR - md;
@@ -258,27 +352,6 @@
         b.v.addScaledVector(tmp, push * 5);
         b.v.addScaledVector(mouseVel, 0.5 / Math.max(dt * 60, 1));
         b.w.x += (mouseVel.y * 4 + tmp.y) * 0.5; b.w.y -= (mouseVel.x * 4 + tmp.x) * 0.5;
-      }
-      // столкновения
-      for (let j = i + 1; j < bodies.length; j++) {
-        const c = bodies[j];
-        tmp.subVectors(b.p, c.p);
-        const d = tmp.length();
-        const min = RADIUS * (b.s + c.s);
-        if (d < min && d > 0.0001) {
-          const push = (min - d) * 0.5;
-          tmp.multiplyScalar(1 / d);
-          b.p.addScaledVector(tmp, push);
-          c.p.addScaledVector(tmp, -push);
-          const rel = tmp.dot(rv.subVectors(b.v, c.v));
-          if (rel < 0) {
-            b.v.addScaledVector(tmp, -rel * 0.6);
-            c.v.addScaledVector(tmp, rel * 0.6);
-            // касание закручивает обе крестовины
-            rv.crossVectors(tmp, b.v).multiplyScalar(0.25);
-            b.w.add(rv); c.w.sub(rv);
-          }
-        }
       }
     }
 
@@ -294,6 +367,50 @@
         dq.setFromAxisAngle(tmp.copy(b.w).normalize(), ang);
         b.q.premultiply(dq);
       }
+    }
+
+    // столкновения — после шага, чтобы на экран попадало уже разведённое положение.
+    // Узкая фаза — по шарам формы с учётом поворота; несколько проходов, чтобы плотная куча
+    // не «проваливалась» сама в себя (на телефоне проходов меньше — тел тоже меньше)
+    for (const b of bodies) for (const s of b.sph) s.w.copy(s.o).applyQuaternion(b.q);
+    for (let it = 0; it < ITER; it++) {
+      for (let i = 0; i < bodies.length; i++) {
+        const b = bodies[i];
+        for (let j = i + 1; j < bodies.length; j++) {
+          const c = bodies[j];
+          const dx = b.p.x - c.p.x, dy = b.p.y - c.p.y, dz = b.p.z - c.p.z;
+          const rr = b.r + c.r;
+          if (dx * dx + dy * dy + dz * dz > rr * rr) continue;
+          // самое глубокое пересечение пары шаров
+          let best = 0;
+          for (const sb of b.sph) for (const sc of c.sph) {
+            const ex = dx + sb.w.x - sc.w.x, ey = dy + sb.w.y - sc.w.y, ez = dz + sb.w.z - sc.w.z;
+            const d = Math.sqrt(ex * ex + ey * ey + ez * ez), pen = sb.r + sc.r - d;
+            if (pen > best) {
+              best = pen;
+              if (d > 1e-4) nrm.set(ex / d, ey / d, ez / d); else nrm.set(dx, dy, dz).normalize();
+              arm.copy(sb.w); arm2.copy(sc.w);
+            }
+          }
+          if (best <= 0) continue;
+          const kb = c.m / (b.m + c.m), kc = 1 - kb;     // лёгкий сдвигается сильнее
+          b.p.addScaledVector(nrm, best * kb);
+          c.p.addScaledVector(nrm, -best * kc);
+          if (it) continue;                              // скорость и вращение — один раз за кадр
+          const rel = nrm.dot(rv.subVectors(b.v, c.v));
+          if (rel < 0) {
+            const imp = -rel * 1.35;                    // немного упругости
+            b.v.addScaledVector(nrm, imp * kb);
+            c.v.addScaledVector(nrm, -imp * kc);
+            // удар не по центру закручивает предмет: момент = плечо × нормаль
+            rv.crossVectors(arm, nrm).multiplyScalar(imp * kb * 0.9 / b.s); b.w.add(rv);
+            rv.crossVectors(arm2, nrm).multiplyScalar(-imp * kc * 0.9 / c.s); c.w.add(rv);
+          }
+        }
+      }
+    }
+    for (const b of bodies) {
+      if (b.w.lengthSq() > 64) b.w.setLength(8);       // без бешеного волчка после «взрыва»
       b.mesh.position.copy(b.p);
       b.mesh.quaternion.copy(b.q);
     }

@@ -115,6 +115,104 @@
       gl_FragColor = vec4(col * a, a);
     }`;
 
+  /* Шоурил — монтаж. Каждый сайт снят «камерой»: uC = (s — прокрутка страницы, z — наезд,
+     tx/ty — наклон в перспективе), uPan — сдвиг вбок для первого и второго сайта.
+     uMix — ход склейки, uType — её вид: 0 шторка по диагонали, 1 наезд с размытием и вспышкой,
+     2 полосы, 3 растворение (уменьшить движение). uLite — телефон: меньше выборок размытия, меньше полос. */
+  const FRAG_REEL = `
+    uniform sampler2D uTex1, uTex2; uniform float uImg1, uImg2;
+    uniform vec4 uC1, uC2; uniform vec2 uPan;
+    uniform float uMix, uType, uLite, uTint, uDark, uRadius, uVel;
+    varying vec2 vUv; varying vec2 vSize;
+    const float PI = 3.14159265;
+    vec2 camUV(vec2 uv, vec4 C, float pan, float zk){
+      vec2 c = uv - 0.5;
+      c /= 1.0 + c.x * C.z + c.y * C.w;                 // перспектива: дальний край сжимается
+      c /= C.y * zk;                                     // наезд
+      c.x += pan;
+      return c + 0.5;
+    }
+    vec2 cover(vec2 uv, float imgA, float s){
+      float a = vSize.x / vSize.y; vec2 sc = vec2(1.0);
+      if (a > imgA) sc.y = imgA / a; else sc.x = a / imgA;
+      return vec2((uv.x - 0.5) * sc.x + 0.5, 1.0 - s * (1.0 - sc.y) - (1.0 - uv.y) * sc.y);
+    }
+    vec3 tap(sampler2D t, vec2 u, float sh){
+      vec3 c = vec3(texture2D(t, u + vec2(0.0, sh)).r, texture2D(t, u).g, texture2D(t, u - vec2(0.0, sh)).b);
+      vec2 o = step(vec2(0.0), u) * step(u, vec2(1.0));
+      return mix(vec3(0.05), c, o.x * o.y);              // за краем страницы — почти чёрный
+    }
+    // кадр сайта; blur > 0 — радиальное размытие к центру (наезд)
+    vec3 shot(sampler2D t, float imgA, vec4 C, float pan, vec2 uv, float zk, float blur, float sh){
+      vec2 u = camUV(uv, C, pan, zk);
+      if (blur < 0.002) return tap(t, cover(u, imgA, C.x), sh);
+      vec3 acc = vec3(0.0); float n = 0.0;
+      for (int k = 0; k < 9; k++) {
+        float f = float(k) / 8.0;
+        if (uLite > 0.5 && mod(float(k), 3.0) > 0.5) continue;     // на телефоне 3 выборки
+        vec2 uu = 0.5 + (u - 0.5) * (1.0 - blur * f * 0.14);
+        acc += tap(t, cover(uu, imgA, C.x), sh); n += 1.0;
+      }
+      return acc / n;
+    }
+    float eio(float t){ return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0; }
+    void main(){
+      vec2 uv = vUv;
+      float sh = clamp(uVel, -40.0, 40.0) * 0.00005;
+      float t = uMix;
+      vec3 col;
+      if (t <= 0.0) {
+        col = shot(uTex1, uImg1, uC1, uPan.x, uv, 1.0, 0.0, sh);
+      } else if (uType < 0.5) {
+        // шторка: диагональная кромка идёт справа налево, новый сайт въезжает следом, старый уходит с параллаксом
+        float d = uv.x + (uv.y - 0.5) * 0.24;
+        float e = mix(1.16, -0.16, eio(t));
+        float m = smoothstep(e - 0.0025, e + 0.0025, d);
+        vec3 a = shot(uTex1, uImg1, uC1, uPan.x, uv + vec2(t * 0.10, 0.0), 1.0, 0.0, sh);
+        vec3 b = shot(uTex2, uImg2, uC2, uPan.y, uv - vec2((1.0 - t) * 0.24, 0.0), 1.0, 0.0, sh + 0.0012 * sin(t * PI));
+        a *= 1.0 - smoothstep(e - 0.22, e, d) * 0.5;      // старый темнеет у кромки — тень от шторки
+        b *= 1.0 - smoothstep(e + 0.05, e, d) * 0.25 * sin(t * PI);
+        float edge = exp(-pow((d - e) / 0.0035, 2.0)) * sin(t * PI);
+        col = mix(a, b, m) + edge * 0.8;
+      } else if (uType < 1.5) {
+        // наезд: старый сайт уходит в камеру с размытием, вспышка, новый выезжает из глубины и успокаивается
+        float k = t < 0.5 ? t * 2.0 : (1.0 - t) * 2.0;
+        float kk = k * k;
+        float flash = exp(-pow((t - 0.5) / 0.085, 2.0));
+        if (t < 0.5) col = shot(uTex1, uImg1, uC1, uPan.x, uv, 1.0 + 0.85 * kk, kk, sh + kk * 0.002);
+        else col = shot(uTex2, uImg2, uC2, uPan.y, uv, 1.0 + 0.55 * kk, kk, sh + kk * 0.002);
+        col = mix(col, vec3(1.0), flash * 0.9) + kk * 0.06;
+      } else if (uType < 2.5) {
+        // полосы: новый сайт поднимается снизу в каждой полосе с задержкой слева направо, старый уезжает вверх
+        float n = uLite > 0.5 ? 4.0 : 6.0;
+        float id = floor(uv.x * n);
+        float lt = eio(clamp(t * 1.6 - id / (n - 1.0) * 0.6, 0.0, 1.0));
+        float m = 1.0 - smoothstep(lt - 0.002, lt + 0.002, uv.y);
+        vec3 a = shot(uTex1, uImg1, uC1, uPan.x, uv - vec2(0.0, lt * 0.22), 1.0, 0.0, sh);
+        vec3 b = shot(uTex2, uImg2, uC2, uPan.y, uv + vec2(0.0, (1.0 - lt) * 0.32), 1.0, 0.0, sh);
+        a *= 1.0 - lt * 0.45;
+        float edge = exp(-pow((uv.y - lt) / 0.004, 2.0)) * step(0.001, lt) * step(lt, 0.999);
+        float seam = (1.0 - smoothstep(0.0, 0.0025, abs(fract(uv.x * n + 0.5) - 0.5) / n)) * sin(t * PI);
+        col = mix(a, b, m) + edge * 0.55;
+        col *= 1.0 - seam * 0.6;
+      } else {
+        vec3 a = shot(uTex1, uImg1, uC1, uPan.x, uv, 1.0, 0.0, 0.0);
+        vec3 b = shot(uTex2, uImg2, uC2, uPan.y, uv, 1.0, 0.0, 0.0);
+        col = mix(a, b, smoothstep(0.0, 1.0, t));
+      }
+      // мягкая виньетка — кадр как в кино
+      vec2 vq = (vUv - 0.5) * vec2(1.0, 0.85);
+      col *= 1.0 - smoothstep(0.3, 0.85, length(vq)) * 0.28;
+      float g = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 duo = 1.0 - (1.0 - vec3(g)) * (1.0 - vec3(0.17, 0.22, 1.0));
+      col = mix(col, duo, uTint) * uDark;
+      vec2 px = vUv * vSize;
+      vec2 q = abs(px - vSize * 0.5) - (vSize * 0.5 - uRadius);
+      float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
+      float al = 1.0 - smoothstep(-0.8, 0.8, d);
+      gl_FragColor = vec4(col * al, al);
+    }`;
+
   function init() {
     const canvas = document.createElement('canvas');
     canvas.className = 'img-gl';
@@ -153,7 +251,7 @@
     const cache = {};
     function tex(url) {
       if (cache[url]) return cache[url];
-      const src = (SR.textures && SR.textures[url.split('?')[0]]) || url;   // в textures.js ключи без ?v
+      const src = (SR.textures && SR.textures[url.split('?')[0].replace(/\.webp$/, '.jpg')]) || url;   // в textures.js ключи без ?v и с .jpg (на сервере грузим .webp)
       const entry = { t: null, a: 1.5, ready: false, cbs: [] };
       cache[url] = entry;
       entry.t = loader.load(src, t => {
@@ -171,7 +269,7 @@
       return entry;
     }
 
-    function makePlane(el, mode, url1, url2, radius, vert) {
+    function makePlane(el, mode, url1, url2, radius, vert, frag) {
       const t1 = tex(url1), t2 = tex(url2);
       const u = {
         uTex1: { value: t1.t }, uTex2: { value: t2.t }, uImg1: { value: 1.5 }, uImg2: { value: 1.5 },
@@ -179,9 +277,10 @@
         uVel: { value: 0 }, uEnter: { value: 1 }, uHover: { value: 0 }, uBend: { value: 0 }, uSide: { value: 0 },
         uMix: { value: 0 }, uTint: { value: 0 }, uDark: { value: 1 }, uRadius: { value: radius },
         uTime: { value: 0 }, uMode: { value: mode }, uS1: { value: 0 }, uS2: { value: 0 },
+        uC1: { value: new T.Vector4(0, 1, 0, 0) }, uC2: { value: new T.Vector4(0, 1, 0, 0) }, uPan: { value: new T.Vector2() }, uType: { value: 0 }, uLite: { value: SR.env.touch || SR.env.vw < 900 ? 1 : 0 },
         uA: { value: new T.Vector4() }, uB: { value: new T.Vector4() }, uP: { value: 0 }, uD: { value: SR.env.touch ? 0.12 : 0.26 }, uView: { value: new T.Vector2(1, 1) }
       };
-      const mat = new T.ShaderMaterial({ uniforms: u, vertexShader: vert || VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthTest: false });   // шейдер отдаёт цвет уже умноженным на альфу — иначе на скруглённом краю тёмная кайма
+      const mat = new T.ShaderMaterial({ uniforms: u, vertexShader: vert || VERT, fragmentShader: frag || FRAG, transparent: true, premultipliedAlpha: true, depthTest: false });   // шейдер отдаёт цвет уже умноженным на альфу — иначе на скруглённом краю тёмная кайма
       const mesh = new T.Mesh(geo, mat);
       mesh.frustumCulled = false;
       scene.add(mesh);
@@ -214,9 +313,11 @@
 
     /* ---------- Шоурил ---------- */
     const card = document.getElementById('reelCard');
-    // длинные скриншоты сайтов: какой показывать, где он прокручен и смену волной считает sections.js (SR.reelSites)
-    const longs = SR.data.works.map(w => tex(w.long));
-    const reel = makePlane(card, 1, SR.data.works[0].long, SR.data.works[1].long, 20, VERT_REEL);
+    // длинные скриншоты сайтов шоурила (SR.data.reel — без Полюса и Вишни); индексы те же, что в sections.js.
+    // Какой сайт показывать, камеру и склейку считает sections.js (SR.reelSites)
+    const RL = SR.data.reel;
+    const longs = RL.map(w => tex(w.long));
+    const reel = makePlane(card, 1, RL[0].long, RL[Math.min(1, RL.length - 1)].long, 20, VERT_REEL, FRAG_REEL);
 
     let vel = 0;
     SR.loop.add((now, dt) => {
@@ -275,9 +376,12 @@
         const st = SR.reelSites;
         if (st) {
           const a = longs[st.i], b = longs[st.j];
-          reel.u.uTex1.value = a.t; reel.u.uImg1.value = a.a; reel.u.uS1.value = st.s1;
-          reel.u.uTex2.value = b.t; reel.u.uImg2.value = b.a; reel.u.uS2.value = st.s2;
-          reel.u.uMix.value = st.t;
+          reel.u.uTex1.value = a.t; reel.u.uImg1.value = a.a;
+          reel.u.uTex2.value = b.t; reel.u.uImg2.value = b.a;
+          reel.u.uC1.value.set(st.c1.s, st.c1.z, st.c1.tx, st.c1.ty);
+          reel.u.uC2.value.set(st.c2.s, st.c2.z, st.c2.tx, st.c2.ty);
+          reel.u.uPan.value.set(st.c1.px, st.c2.px);
+          reel.u.uMix.value = st.t; reel.u.uType.value = st.cut;
         }
       }
 

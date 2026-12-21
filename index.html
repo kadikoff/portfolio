@@ -6,20 +6,45 @@
   <meta name="theme-color" content="#eff0f7">
   <meta name="color-scheme" content="light only">
   <meta name="format-detection" content="telephone=no">
-  <link rel="icon" href="favicon.svg?v=1221i" type="image/svg+xml">
-  <title>kadikoff — сайты, боты и ИИ, которые работают на бизнес</title>
-  <meta name="description" content="Портфолио: сайты и лендинги, Telegram-боты, парсеры и ИИ-ассистенты. Python и веб под ключ.">
+  <title>KADIKOFF — сайты, которые продают с первого экрана</title>
+  <meta name="description" content="Портфолио веб-дизайнера и разработчика: сайты и лендинги с анимацией и 3D под ключ, Telegram-боты, парсеры и ИИ-ассистенты. Свой дизайн, без конструкторов.">
+  <link rel="canonical" href="https://kadikoff.github.io/portfolio/">
+  <link rel="icon" href="favicon.svg?v=1221y" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <!-- Превью ссылки в мессенджерах и соцсетях -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="KADIKOFF">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:url" content="https://kadikoff.github.io/portfolio/">
+  <meta property="og:title" content="KADIKOFF — сайты, которые продают с первого экрана">
+  <meta property="og:description" content="Сайты и лендинги с анимацией и 3D под ключ — от идеи до запуска. Telegram-боты, парсеры и ИИ-ассистенты.">
+  <meta property="og:image" content="https://kadikoff.github.io/portfolio/assets/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="KADIKOFF — сайты, которые продают с первого экрана">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="KADIKOFF — сайты, которые продают с первого экрана">
+  <meta name="twitter:description" content="Сайты и лендинги с анимацией и 3D под ключ — от идеи до запуска.">
+  <meta name="twitter:image" content="https://kadikoff.github.io/portfolio/assets/img/og.jpg">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/main.css?v=1221i">
+  <link rel="stylesheet" href="assets/css/main.css?v=1221y">
 </head>
 <body class="is-loading">
 
-  <!-- ===== Прелоадер: полоска по центру + счётчик-одометр ===== -->
+  <!-- ===== Прелоадер: имя проявляется заливкой по маске, тонкая линия и проценты; уходит шторкой вверх ===== -->
   <div class="preloader" id="preloader" aria-hidden="true">
-    <div class="preloader__bar"><i id="preloaderBar"></i></div>
-    <div class="preloader__count" id="preloaderCount"></div>
+    <div class="preloader__brand">
+      <span class="preloader__word preloader__word--ghost">KADIKOFF</span>
+      <span class="preloader__word preloader__word--fill" id="preloaderFill">KADIKOFF</span>
+    </div>
+    <div class="preloader__line"><i id="preloaderBar"></i></div>
+    <div class="preloader__meta">
+      <span>Сайты · Motion · 3D</span>
+      <span class="preloader__count"><span id="preloaderCount">0</span>%</span>
+    </div>
   </div>
 
   <!-- ===== Шапка ===== -->
@@ -50,7 +75,7 @@
       </ul>
       <div class="menu__card menu__write">
         <p>Есть задача?<br>Напишите мне</p>
-        <a href="#" class="menu__field">Telegram <span><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></a>
+        <a href="#" data-contact="telegram" target="_blank" rel="noopener" class="menu__field">Telegram <span><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></a>
       </div>
       <a href="https://github.com/kadikoff" target="_blank" rel="noopener" class="menu__card menu__labs">
         <span><b>◉</b> GitHub</span><span><svg class="arr arr--ne" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span>
@@ -60,15 +85,26 @@
 
   <main id="top">
 
-    <!-- ===== Hero: тёмная панель с 3D-сценой ===== -->
+    <!-- ===== Hero: тёмная панель с 3D-сценой, крупный оффер и одна кнопка ===== -->
     <section class="hero" id="hero">
-      <p class="hero__lead" data-split>
-        <span class="line">Делаю сайты, Telegram-ботов и ИИ-ассистентов,</span>
-        <span class="line">которые приносят заявки и экономят часы —</span>
-        <span class="line">и выглядят так, что их хочется показать</span>
-      </p>
       <div class="hero__panel" id="heroPanel">
         <canvas class="hero__gl" id="heroGl"></canvas>
+        <div class="hero__content grid">
+          <h1 class="hero__title" data-split>
+            <span class="line">Сайты, которые продают</span>
+            <span class="line">с первого экрана</span>
+          </h1>
+          <div class="hero__aside">
+            <p class="hero__lead" data-reveal>Проектирую и делаю сайты с анимацией и 3D под&nbsp;ключ — от&nbsp;идеи до запуска. Чтобы бизнес запоминали и выбирали</p>
+            <div class="hero__cta-wrap" data-reveal>
+            <a href="#contact" data-scroll-to class="pill pill--white hero__cta">
+              <span class="pill__dot pill__dot--dark"></span>
+              <span data-roll>Обсудить проект</span>
+              <span class="hero__cta-arr"><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span>
+            </a>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="hero__more">
         <a href="#about" data-scroll-to class="hero__more-link" data-roll>Листайте дальше</a>
@@ -95,7 +131,7 @@
           <span class="line line--indent">Идеи, которые</span>
           <span class="line">работают на деле</span>
         </h2>
-        <div class="intro__grid">
+        <div class="intro__grid grid">
           <div class="intro__media" id="reelAnchor"></div>
           <div class="intro__text">
             <p data-reveal>Соединяю дизайн, код и здравый смысл. Разбираюсь в вашем бизнесе и собираю продукт, который не стыдно показать: быстрый сайт, бота, который сам принимает заявки, парсер, который не падает, и ИИ, который отвечает по вашим документам.</p>
@@ -115,8 +151,14 @@
             <span class="reel-card__word">работы</span>
           </div>
           <div class="reel__cap" id="reelCap" aria-hidden="true">
-            <div class="reel__cap-txt"><span class="caps reel__cap-tags" id="reelCapTags"></span><span class="reel__cap-title" id="reelCapTitle"></span></div>
-            <span class="caps reel__cap-n" id="reelCapN"></span>
+            <div class="reel__cap-txt" id="reelCapTxt">
+              <span class="reel__mask"><span class="caps reel__cap-tags" id="reelCapTags"></span></span>
+              <span class="reel__mask reel__mask--title"><span class="reel__cap-title" id="reelCapTitle"></span></span>
+            </div>
+            <div class="reel__cap-side">
+              <span class="reel__mask"><span class="caps reel__cap-n" id="reelCapN"></span></span>
+              <span class="reel__bar" id="reelBar"></span>
+            </div>
           </div>
         </div>
       </div>
@@ -155,7 +197,6 @@
             <i class="jg__floor"></i>
             <div class="jg__ball"></div>
             <canvas class="jg__dots" id="jrDots"></canvas>
-            <i class="jg__grain"></i>
             <svg class="jg__route" id="jrRoute"><defs><filter id="jgBlur" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter></defs><path class="jg__trackb" id="jrTrackB"/><path class="jg__track" id="jrTrack"/><path class="jg__back" id="jrBack"/><path class="jg__glow" id="jrGlow"/><path class="jg__front" id="jrFront"/></svg>
             <i class="jg__head" id="jrHead"></i>
             <div class="jg__flags" id="jrFlags"></div>
@@ -391,7 +432,7 @@
           <h2 class="section-title" data-split><span class="line">Избранные проекты</span></h2>
           <p class="section-note caps" data-reveal>Живые сайты из портфолио. Свой дизайн, своя анимация, адаптив под телефон</p>
         </div>
-        <div class="works__grid" id="worksGrid"></div>
+        <div class="works__grid grid" id="worksGrid"></div>
       </div>
     </section>
 
@@ -403,50 +444,86 @@
           <p class="section-note caps" data-reveal>Цена фиксируется до старта. Этапы и сроки — письменно</p>
         </div>
         <ul class="services__list" id="servicesList"></ul>
-        <div class="process" id="processGrid"></div>
+        <div class="process grid" id="processGrid"></div>
       </div>
       
     </section>
 
-    <!-- ===== Финал: поле фигур, которые разлетаются от курсора ===== -->
+    <!-- ===== Финал: тёмная панель с «жидким светом» за курсором и две кнопки ===== -->
     <section class="cta" id="cta">
       <!-- блок залипает: секция выше экрана, внутри sticky-слой — ~полэкрана прокрутки финал стоит на месте -->
       <div class="cta__pin">
-      <canvas class="cta__gl" id="ctaGl" aria-hidden="true"></canvas>
-      <p class="caps cta__kicker">Ваша идея готова к запуску?</p>
-      <h2 class="cta__title" data-split>
-        <span class="line">Давайте работать</span>
-        <span class="line">вместе!</span>
-      </h2>
-      <a href="#contact" data-scroll-to class="pill pill--white cta__btn"><span><svg class="arr arr--d" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span><span data-roll>Листайте дальше</span><span><svg class="arr arr--d" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></a>
+        <div class="cta__panel" id="ctaPanel">
+          <canvas class="cta__gl" id="ctaGl" aria-hidden="true"></canvas>
+          <div class="cta__glow" aria-hidden="true"></div>
+          <div class="cta__content">
+            <p class="caps cta__kicker" data-reveal>Ваша идея готова к запуску?</p>
+            <h2 class="cta__title" data-split>
+              <span class="line">Давайте работать</span>
+              <span class="line">вместе!</span>
+            </h2>
+            <p class="cta__lead" data-reveal>Расскажите о задаче — предложу решение, этапы и&nbsp;цену. Цена фиксируется до&nbsp;старта</p>
+            <div class="cta__actions" data-reveal>
+              <a href="#" data-contact="telegram" target="_blank" rel="noopener" class="pill pill--white cta__btn cta__btn--main">
+                <span class="cta__ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21.4 4.2 2.9 11.3c-1 .4-1 1.9.1 2.2l4.6 1.4 1.8 5.6c.3.9 1.4 1.1 2 .4l2.6-2.6 4.6 3.4c.8.6 1.9.1 2.1-.9l3-15c.2-1.1-.9-2-1.9-1.6ZM9.6 14.6l8.2-7.4-6.5 8.8-.3 2.9-1.4-4.3Z"/></svg></span>
+                <span data-roll>Написать в Telegram</span>
+                <span class="cta__arr" aria-hidden="true"><svg class="arr arr--ne" viewBox="0 0 24 24"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span>
+              </a>
+              <a href="#contact" data-scroll-to class="pill cta__btn cta__btn--ghost">
+                <span class="pill__dot"></span>
+                <span data-roll>Обсудить проект</span>
+                <span class="cta__arr" aria-hidden="true"><svg class="arr arr--d" viewBox="0 0 24 24"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span>
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
   </main>
 
-  <!-- ===== Подвал ===== -->
+  <!-- ===== Подвал: контакты, проекты, навигация, крупное имя ===== -->
   <footer class="footer" id="contact">
-    <div class="container footer__grid">
-      <div class="footer__col">
-        <p>Работаю удалённо</p>
-        <p>Python · Web · AI</p>
-        <p>Отвечаю за 15 минут</p>
+    <div class="container">
+      <div class="footer__top grid">
+        <div class="footer__write">
+          <p class="caps footer__label">Контакты</p>
+          <p class="footer__big" data-reveal>Расскажите<br>о задаче</p>
+          <a href="#" data-contact="telegram" target="_blank" rel="noopener" class="footer__field" data-reveal>
+            <span data-roll>Написать в Telegram</span>
+            <span class="footer__field-arr"><svg class="arr arr--ne" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span>
+          </a>
+          <p class="footer__note">Работаю удалённо · Отвечаю за 15 минут</p>
+        </div>
+        <nav class="footer__cols" aria-label="Подвал">
+          <div class="footer__col">
+            <p class="caps footer__label">Связь</p>
+            <a href="#" data-contact="telegram" target="_blank" rel="noopener" class="footer__a"><span data-roll>Telegram</span></a>
+            <a href="#" data-contact="email" class="footer__a"><span data-roll>E-mail</span></a>
+            <a href="#" data-contact="kwork" target="_blank" rel="noopener" class="footer__a"><span data-roll>Kwork</span></a>
+            <a href="https://github.com/kadikoff" data-contact="github" target="_blank" rel="noopener" class="footer__a"><span data-roll>GitHub</span></a>
+          </div>
+          <div class="footer__col">
+            <p class="caps footer__label">Проекты</p>
+            <div class="footer__works" id="footerWorks"></div>
+          </div>
+          <div class="footer__col">
+            <p class="caps footer__label">Навигация</p>
+            <a href="#about" data-scroll-to class="footer__a"><span data-roll>Обо мне</span></a>
+            <a href="#works" data-scroll-to class="footer__a"><span data-roll>Проекты</span></a>
+            <a href="#services" data-scroll-to class="footer__a"><span data-roll>Услуги</span></a>
+            <a href="#top" data-scroll-to class="footer__a"><span data-roll>Наверх</span></a>
+          </div>
+          <div class="footer__col">
+            <p class="caps footer__label">Сейчас у вас</p>
+            <p class="footer__clock"><span id="clock">00:00</span></p>
+            <p class="footer__muted">Python · Web · AI</p>
+          </div>
+        </nav>
       </div>
-      <div class="footer__col">
-        <a href="#" class="u-link">Telegram</a>
-        <a href="#" class="u-link">Kwork</a>
-        <a href="https://github.com/kadikoff" target="_blank" rel="noopener" class="u-link">GitHub</a>
-      </div>
-      <div class="footer__col">
-        <p class="muted">Написать</p>
-        <a href="#" class="u-link">E-mail</a>
-        <p class="muted">Сейчас у вас</p>
-        <p id="clock">00:00</p>
-      </div>
-      <div class="footer__col footer__write">
-        <p class="footer__big">Расскажите<br>о задаче</p>
-        <a href="#" class="footer__field"><span>Написать в Telegram</span><span><svg class="arr arr--r" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></a>
-      </div>
+
+      <div class="footer__mark" aria-hidden="true"><span class="footer__word">KADIKOFF</span></div>
+
       <div class="footer__bottom">
         <span>© <span id="year">2026</span> kadikoff</span>
         <span>Сайты · Боты · Парсеры · ИИ</span>
@@ -477,19 +554,21 @@
   <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/BokehPass.js"></script>
   <!-- Данные -->
-  <script defer src="assets/js/data/content.js?v=1221i"></script>
+  <script defer src="assets/js/data/content.js?v=1221y"></script>
   <!-- Модули -->
-  <script defer src="assets/js/modules/core.js?v=1221i"></script>
-  <script defer src="assets/js/modules/smooth.js?v=1221i"></script>
-  <script defer src="assets/js/modules/hero-3d.js?v=1221i"></script>
-  <script defer src="assets/js/modules/gl-hero.js?v=1221i"></script>
-  <script defer src="assets/js/modules/confetti.js?v=1221i"></script>
-  <script defer src="assets/js/modules/image-gl.js?v=1221i"></script>
-  <script defer src="assets/js/modules/trail.js?v=1221i"></script>
-  <script defer src="assets/js/modules/text.js?v=1221i"></script>
-  <script defer src="assets/js/modules/sections.js?v=1221i"></script>
-  <script defer src="assets/js/modules/journey.js?v=1221i"></script>
-  <script defer src="assets/js/modules/preloader.js?v=1221i"></script>
-  <script defer src="assets/js/main.js?v=1221i"></script>
+  <script defer src="assets/js/modules/core.js?v=1221y"></script>
+  <script defer src="assets/js/modules/smooth.js?v=1221y"></script>
+  <script defer src="assets/js/modules/hero-3d.js?v=1221y"></script>
+  <script defer src="assets/js/modules/gl-hero.js?v=1221y"></script>
+  <script defer src="assets/js/modules/finale.js?v=1221y"></script>
+  <script defer src="assets/js/modules/image-gl.js?v=1221y"></script>
+  <script defer src="assets/js/modules/trail.js?v=1221y"></script>
+  <script defer src="assets/js/modules/text.js?v=1221y"></script>
+  <script defer src="assets/js/modules/sections.js?v=1221y"></script>
+  <script defer src="assets/js/modules/journey.js?v=1221y"></script>
+  <script defer src="assets/js/modules/preloader.js?v=1221y"></script>
+  <script defer src="assets/js/modules/polish.js?v=1221y"></script>
+  <script defer src="assets/js/modules/grid.js?v=1221y"></script>
+  <script defer src="assets/js/main.js?v=1221y"></script>
 </body>
 </html>

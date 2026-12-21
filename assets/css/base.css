@@ -18,6 +18,9 @@
   /* Край контента: одна линия для шапки, текста, карточек и панелей.
      % берётся от ширины родителя, поэтому работает и в fixed-шапке, и в секциях */
   --edge: max(var(--pad), calc((100% - 1600px) / 2));
+  /* Сетка колонок: 12 на ПК, 6 на планшете, 4 на телефоне. Поле по краю — --edge (--pad), промежуток — --gutter */
+  --cols: 12;
+  --gutter: 24px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-io: cubic-bezier(0.76, 0, 0.24, 1);
 }
@@ -42,6 +45,19 @@ ul { list-style: none; }
 ::selection { background: var(--blue); color: #fff; }
 
 .container { padding: 0 var(--edge); }
+/* Сетка: все блоки ставятся на эти колонки через grid-column (README → «Сетка») */
+.grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); }
+
+/* Отладка сетки: клавиша G (grid.js). Посетителям не видна */
+.grid-overlay {
+  position: fixed; inset: 0; z-index: 250; pointer-events: none; display: none;
+  padding: 0 var(--edge); align-items: stretch;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+}
+.grid-overlay.is-on { display: grid; }
+.grid-overlay i { background: rgba(255, 40, 60, 0.1); box-shadow: inset 1px 0 rgba(255, 40, 60, 0.45), inset -1px 0 rgba(255, 40, 60, 0.45); }
+.grid-overlay i:nth-child(even) { background: rgba(40, 80, 255, 0.1); box-shadow: inset 1px 0 rgba(40, 80, 255, 0.45), inset -1px 0 rgba(40, 80, 255, 0.45); }
+.grid-overlay i:nth-child(n + 13) { display: none; }
 .caps { font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1.35; }
 .muted { color: var(--muted); }
 
@@ -73,3 +89,13 @@ body.is-paused *, body.is-paused *::before { animation-play-state: paused !impor
 
 /* телефон: поля по краям 15 px, как у lusion — одинаковые у шапки, картинок и текста */
 @media (max-width: 820px) { :root { --pad: 15px; } }
+
+/* Сетка по ширине: планшет 700–1099 — 6 колонок, телефон до 699 — 4 */
+@media (max-width: 1099.98px) {
+  :root { --cols: 6; --gutter: 20px; }
+  .grid-overlay i:nth-child(n + 7) { display: none; }
+}
+@media (max-width: 699.98px) {
+  :root { --cols: 4; --gutter: 16px; }
+  .grid-overlay i:nth-child(n + 5) { display: none; }
+}
