@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#eff0f7">
   <meta name="color-scheme" content="light only">
   <meta name="format-detection" content="telephone=no">
-  <link rel="icon" href="favicon.svg?v=1224d" type="image/svg+xml">
+  <link rel="icon" href="favicon.svg?v=1224i" type="image/svg+xml">
   <title>kadikoff — сайты, боты и ИИ, которые работают на бизнес</title>
   <meta name="description" content="Портфолио: сайты и лендинги, Telegram-боты, парсеры и ИИ-ассистенты. Python и веб под ключ.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/main.css?v=1224d">
+  <link rel="stylesheet" href="assets/css/main.css?v=1224i">
 </head>
 <body class="is-loading">
 
@@ -238,15 +238,20 @@
           </div>
 
           <!-- 03 Бот -->
-          <div class="jr__node jr__node--row" data-n="2" style="--x:59.5%;--y:0%;--w:20%">
+          <div class="jr__node" data-n="2" style="--x:59.5%;--y:0%;--w:20%">
             <span class="jr__tag caps">03 · Боты</span>
-            <div class="ui ui-phone">
-              <div class="tg__head"><i class="tg__ava">К</i><div><b>Комплимент бот</b><small>бот</small></div></div>
+            <!-- Бот: чат в Telegram в широкой карточке — слева запрос и подборка, справа оплата и подтверждение -->
+            <div class="ui ui-bot">
+              <div class="tg__head"><i class="tg__ava">К</i><div><b>Комплимент бот</b><small>Telegram · онлайн</small></div></div>
               <div class="tg__chat">
-                <p class="tg__msg tg__msg--me" style="--i:0">Букет к пятнице до 3 000 ₽</p>
-                <div class="tg__msg tg__cards" style="--i:1"><span><i></i>2 490 ₽</span><span><i></i>2 990 ₽</span></div>
-                <p class="tg__btn" style="--i:2">Оплатить 2 990 ₽</p>
-                <p class="tg__msg" style="--i:3">Готово! Привезём в пт к 14:00 🌷</p>
+                <div class="tg__col">
+                  <p class="tg__msg tg__msg--me" style="--i:0">Букет к пятнице до 3 000 ₽</p>
+                  <div class="tg__cards" style="--i:1"><span><i></i>2 490 ₽</span><span><i></i>2 990 ₽</span></div>
+                </div>
+                <div class="tg__col">
+                  <p class="tg__btn" style="--i:2">Оплатить 2 990 ₽</p>
+                  <p class="tg__msg" style="--i:3">Готово! Привезём в пт к 14:00 🌷</p>
+                </div>
               </div>
             </div>
             <div class="jr__txt"><h3 class="jr__do">Пишу Telegram-ботов</h3><p class="jr__get">Заказ и оплата за 1 минуту без менеджера. Бот работает 24/7 и экономит около 2 часов в день на переписке</p></div>
@@ -405,6 +410,8 @@
 
     <!-- ===== Финал: поле фигур, которые разлетаются от курсора ===== -->
     <section class="cta" id="cta">
+      <!-- блок залипает: секция выше экрана, внутри sticky-слой — ~полэкрана прокрутки финал стоит на месте -->
+      <div class="cta__pin">
       <canvas class="cta__gl" id="ctaGl" aria-hidden="true"></canvas>
       <p class="caps cta__kicker">Ваша идея готова к запуску?</p>
       <h2 class="cta__title" data-split>
@@ -412,6 +419,7 @@
         <span class="line">вместе!</span>
       </h2>
       <a href="#contact" data-scroll-to class="pill pill--white cta__btn"><span><svg class="arr arr--d" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span><span data-roll>Листайте дальше</span><span><svg class="arr arr--d" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h21M13.5 3.5 22 12l-8.5 8.5"/></svg></span></a>
+      </div>
     </section>
 
   </main>
@@ -469,19 +477,19 @@
   <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/BokehPass.js"></script>
   <!-- Данные -->
-  <script defer src="assets/js/data/content.js?v=1224d"></script>
+  <script defer src="assets/js/data/content.js?v=1224i"></script>
   <!-- Модули -->
-  <script defer src="assets/js/modules/core.js?v=1224d"></script>
-  <script defer src="assets/js/modules/smooth.js?v=1224d"></script>
-  <script defer src="assets/js/modules/hero-3d.js?v=1224d"></script>
-  <script defer src="assets/js/modules/gl-hero.js?v=1224d"></script>
-  <script defer src="assets/js/modules/confetti.js?v=1224d"></script>
-  <script defer src="assets/js/modules/image-gl.js?v=1224d"></script>
-  <script defer src="assets/js/modules/trail.js?v=1224d"></script>
-  <script defer src="assets/js/modules/text.js?v=1224d"></script>
-  <script defer src="assets/js/modules/sections.js?v=1224d"></script>
-  <script defer src="assets/js/modules/journey.js?v=1224d"></script>
-  <script defer src="assets/js/modules/preloader.js?v=1224d"></script>
-  <script defer src="assets/js/main.js?v=1224d"></script>
+  <script defer src="assets/js/modules/core.js?v=1224i"></script>
+  <script defer src="assets/js/modules/smooth.js?v=1224i"></script>
+  <script defer src="assets/js/modules/hero-3d.js?v=1224i"></script>
+  <script defer src="assets/js/modules/gl-hero.js?v=1224i"></script>
+  <script defer src="assets/js/modules/confetti.js?v=1224i"></script>
+  <script defer src="assets/js/modules/image-gl.js?v=1224i"></script>
+  <script defer src="assets/js/modules/trail.js?v=1224i"></script>
+  <script defer src="assets/js/modules/text.js?v=1224i"></script>
+  <script defer src="assets/js/modules/sections.js?v=1224i"></script>
+  <script defer src="assets/js/modules/journey.js?v=1224i"></script>
+  <script defer src="assets/js/modules/preloader.js?v=1224i"></script>
+  <script defer src="assets/js/main.js?v=1224i"></script>
 </body>
 </html>

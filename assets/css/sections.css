@@ -146,13 +146,15 @@
 @media (hover: hover) { .step:hover .step__n, .step:hover .step__text { color: rgba(255, 255, 255, 0.75); } }
 
 /* ===== Финал: фигуры-конфетти ===== */
-.cta {
-  position: relative; height: 100vh; height: 100svh; min-height: 620px; overflow: hidden;
+/* секция выше экрана на 55vh: внутренний слой залипает, и финал держится дольше, чем стоянки у шара (~35vh) */
+.cta { position: relative; height: calc(100vh + 55vh); height: calc(100svh + 55vh); background: var(--bg); }
+.cta__pin {
+  position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 620px; overflow: hidden;
   background: var(--bg); display: flex; flex-direction: column; align-items: center;
   padding-top: clamp(110px, 15vh, 160px); text-align: center;
 }
 .cta__gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; touch-action: pan-y; }
-.cta > :not(.cta__gl) { position: relative; z-index: 1; }
+.cta__pin > :not(.cta__gl) { position: relative; z-index: 1; }
 .cta__kicker { font-size: clamp(13px, 1.1vw, 18px); }
 .cta__title {
   margin-top: clamp(40px, 7vh, 90px);

@@ -164,7 +164,9 @@
     // стоит, на ней по прокрутке выполняется действие). На шаге 02 стоянка — это фильм.
     const FI = Math.max(0, nodes.findIndex(n => n.querySelector('#nfcFilm')));   // шаг с фильмом про NFC
     const T_IN = 1.3, HOLD = nodes.map((_, i) => i === FI ? 3.4 : 0.9);
-    const INTRO = 0.6, OUTRO = 1.1, W = HOLD.map(h => T_IN + h);
+    // вступление: сначала стоянка HOLD0 — заголовок и кнопки стоят, лёгкий случайный скролл ничего не сдвигает; потом кнопки летят под шар
+    const HOLD0 = 0.8, INTRO = HOLD0 + 0.6, OUT_A = 1.1, HOLD1 = 0.8, OUTRO = OUT_A + HOLD1,   // финал: замыкание круга, потом стоянка HOLD1 — «08 → 01» держится, блок не уезжает от лёгкого скролла
+    W = HOLD.map(h => T_IN + h);
     const RHO = W.map(w => T_IN / w);                                   // доля шага на появление
     const TOTAL = INTRO + W.reduce((a, b) => a + b, 0) + OUTRO;
     const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -210,47 +212,70 @@
       navB.forEach((b, i) => { b.classList.toggle('is-active', i === a); b.classList.toggle('is-done', a < 0 ? (done && true) : i < a); });
     };
 
-    // ширина картинок шагов (кроме телефона): справа до индикатора столько же, сколько слева от края шара до картинки
+    // Блок шага: метка → картинка → заголовок в одну строку → описание. Картинки у всех шагов одного размера (--uiw),
+    // заголовок подбирается по длине самого длинного, чтобы все влезли в строку, а высота блоков одна — по самому высокому:
+    // так верх карточки у всех шагов на одной линии
     const stageEl = document.getElementById('jrStage'), stickyEl = sec.querySelector('.jr__sticky'), ballEl = globe.querySelector('.jg__ball'), navEl = document.getElementById('jrNav');
+    const dos = nodes.map(n => n.querySelector('.jr__do'));
+    const setW = w => {
+      stageEl.style.setProperty('--uiw', w.toFixed(0) + 'px');
+      stageEl.style.setProperty('--dofs', '20px');
+      const mw = Math.max(...dos.map(d => d.scrollWidth));
+      const cap = mobile() ? 21 : 30;
+      stageEl.style.setProperty('--dofs', Math.min(cap, 20 * w / mw * 0.97).toFixed(2) + 'px');
+    };
+    // ширина, при которой самый высокий блок влезает в высоту H
+    const fitH = (W, H) => {
+      let w = W;
+      nodes.forEach(n => { const ui = n.querySelector('.ui'); w = Math.min(w, (H - (n.offsetHeight - ui.offsetHeight)) * ui.offsetWidth / ui.offsetHeight); });
+      return w;
+    };
     const uiWidth = () => {
-      nodes.forEach(n => n.style.removeProperty('--uiw'));
+      nodes.forEach(n => { n.style.removeProperty('--uiw'); n.style.height = ''; });
+      let W, H, min;
       if (mobile()) {
-        // телефон: картинка каждого шага занимает всё место между шаром и кнопками, что осталось после текста
-        // (72 и 74 — поля под шапку и кнопки, как --top и --bot в CSS)
-        stageEl.style.removeProperty('--uiw');
-        // высота — по самому sticky-блоку (100svh), а не по окну: на телефоне окно меняется с адресной строкой
-        // sticky на телефоне — 100dvh (кнопки едут за адресной строкой), а карточкам считаем место по 100svh:
-        // это высота при показанной строке, и в неё карточка влезает всегда
+        // телефон: место между шаром и кнопками (72 и 74 — поля под шапку и кнопки, как --top и --bot в CSS).
+        // Считаем по 100svh — высоте при показанной адресной строке, в неё блок влезает всегда
         const pr = document.createElement('div'); pr.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100svh';
         sec.appendChild(pr); const svh = pr.offsetHeight; pr.remove();
-        const avail = Math.min(stickyEl.clientHeight, svh) - 72 - globe.offsetWidth - 74 - 30;
-        // все картинки одного размера: берём ширину, при которой влезает шаг с самым длинным текстом
-        let w = stageEl.clientWidth;
-        nodes.forEach(n => {
-          if (n.classList.contains('jr__node--row')) return;
-          const ui = n.querySelector('.ui'), k = ui.offsetHeight / ui.offsetWidth, txt = n.offsetHeight - ui.offsetHeight;
-          w = Math.min(w, (avail - txt) / k);
-        });
-        stageEl.style.setProperty('--uiw', Math.max(150, w).toFixed(0) + 'px');
-        return;
+        W = stageEl.clientWidth; H = Math.min(stickyEl.clientHeight, svh) - 72 - globe.offsetWidth - 74 - 30; min = 150;
+      } else {
+        // ПК: справа до индикатора столько же, сколько слева от края шара до картинки; по высоте — в сцену
+        const st = stageEl.getBoundingClientRect(), left = st.left + nodes[0].offsetLeft;
+        const gap = left - ballEl.getBoundingClientRect().right;
+        W = Math.max(240, navEl.getBoundingClientRect().left - gap - left); H = stageEl.clientHeight - 16; min = 160;
       }
-      const st = stageEl.getBoundingClientRect(), left = st.left + nodes[0].offsetLeft;
-      const gap = left - ballEl.getBoundingClientRect().right;
-      const W = Math.max(240, navEl.getBoundingClientRect().left - gap - left);
-      stageEl.style.setProperty('--uiw', W.toFixed(0) + 'px');
-      // невысокий экран (ноутбук 1280×720, телефон боком): карточка с текстом должна влезть по высоте,
-      // иначе низ текста обрезается — тогда эту картинку делаем уже
-      // (все картинки одного размера — ужимаем сразу все до той, что влезает у шага с самым длинным текстом)
-      const H = stageEl.clientHeight - 16;
-      let w = W;
-      nodes.forEach(n => {
-        if (n.classList.contains('jr__node--row')) return;
-        const ui = n.querySelector('.ui'), k = ui.offsetHeight / ui.offsetWidth, txt = n.offsetHeight - ui.offsetHeight;
-        w = Math.min(w, (H - txt) / k);
-      });
-      if (w < W) stageEl.style.setProperty('--uiw', Math.max(160, w).toFixed(0) + 'px');
+      setW(W);
+      for (let k = 0; k < 2; k++) { const w = fitH(W, H); if (w < W - 1) { W = Math.max(min, w); setW(W); } }
+      const h = Math.max(...nodes.map(n => n.offsetHeight));
+      nodes.forEach(n => { n.style.height = h + 'px'; });
     };
-    const sizeAll = () => { size(); uiWidth(); };
+    // ПК: на вступлении кнопки стоят справа под заголовком, при прокрутке их «засасывает» под шар —
+    // летят с ускорением и вытягиваются по направлению полёта, вторая чуть отстаёт; на месте встают ровно
+    const pills = Array.from(document.querySelectorAll('#jrActions .pill')), legendEl = sec.querySelector('.jr__legend');
+    let flyD = null, flyT = -1;
+    const measureFly = () => {
+      pills.forEach(el => { el.style.transform = ''; });
+      flyT = -1;
+      if (mobile() || SR.env.reduced) { flyD = null; return; }
+      const lg = legendEl.getBoundingClientRect(), b0 = pills[0].getBoundingClientRect();
+      // все кнопки едут одним сдвигом: левый край первой — под левым краем легенды
+      flyD = { x: lg.left - b0.left, y: lg.bottom + 36 - b0.top };
+      flyD.a = Math.atan2(flyD.y, flyD.x);
+    };
+    const fly = t => {
+      if (!flyD || Math.abs(t - flyT) < 0.0005) return;
+      flyT = t;
+      pills.forEach((el, i) => {
+        const u = cl01((t - i * 0.1) / 0.9);
+        if (u >= 1) { el.style.transform = ''; return; }
+        const e = u * u * (1.6 - 0.6 * u);                // разгон к шару, как будто тянет
+        const k = Math.sin(Math.PI * Math.pow(u, 1.3));   // растяжение: сильнее всего на середине пути
+        const ang = (flyD.a * 180 / Math.PI).toFixed(2);
+        el.style.transform = `translate(${(flyD.x * (1 - e)).toFixed(1)}px, ${(flyD.y * (1 - e)).toFixed(1)}px) rotate(${ang}deg) scale(${(1 + 0.24 * k).toFixed(3)}, ${(1 - 0.16 * k).toFixed(3)}) rotate(${-ang}deg)`;
+      });
+    };
+    const sizeAll = () => { size(); uiWidth(); measureFly(); };
     sizeAll();
     if (document.fonts) document.fonts.ready.then(sizeAll);
     let rt; window.addEventListener('sr:resize', () => { clearTimeout(rt); rt = setTimeout(sizeAll, 150); });
@@ -293,7 +318,7 @@
       const start = INTRO + W.slice(0, a).reduce((x, y) => x + y, 0);
       let U;
       if (fr <= CREEP) U = start + T_IN + fr / CREEP * HOLD[a];
-      else { const k = (fr - CREEP) / (1 - CREEP); U = a + 1 < N ? start + W[a] + k * T_IN : INTRO + SUMW + k * 0.7 * OUTRO; }
+      else { const k = (fr - CREEP) / (1 - CREEP); U = a + 1 < N ? start + W[a] + k * T_IN : INTRO + SUMW + k * 0.7 * OUT_A; }
       q = U / TOTAL;
       window.scrollTo(0, sec.getBoundingClientRect().top + window.scrollY + q * (sec.offsetHeight - SR.env.vh));
     };
@@ -351,6 +376,7 @@
         acts(a, cl01(fr / 0.8));
         if (done) { done = false; sec.classList.remove('is-done'); }
         nav(Math.min(F, N - 1), a, a === FI ? fsF : 0);
+        fly(1);
         return;
       }
       const target = cl01(-r.top / Math.max(sec.offsetHeight - vh, 1));
@@ -358,8 +384,9 @@
       const U0 = q * TOTAL;
       let U = U0, F = 0, spin = 0, a = -1, p = -1, fs = 0, end = false, D = -1.3, fade = 0, hi = -1, h = 0, ahi = -1, ah = 0;
       if (U < INTRO) {                                   // вступление: заголовок, шар докручивается к первому шагу
-        spin = 1.4 * (1 - ease(cl01(U / INTRO)));
-        D = L(-1.3, -1, ease(cl01(U / INTRO)));      // сверху уже виден силуэт первой карточки
+        const ui = ease(cl01((U - HOLD0) / (INTRO - HOLD0)));
+        spin = 1.4 * (1 - ui);
+        D = L(-1.3, -1, ui);      // сверху уже виден силуэт первой карточки
       } else {
         U -= INTRO;
         let i = 0;
@@ -375,7 +402,7 @@
           a = k > 0.55 ? i : i - 1;
           fs = i > FI ? 1 : i === FI ? cl01(h / 0.95) : 0;
         } else {                                         // финал: линия добегает до 01 и замыкает круг
-          const u = cl01(U / OUTRO);
+          const u = cl01(U / OUT_A);
           const e = ease(cl01(u / 0.7));
           F = L(N - 1 + CREEP, N, e); D = L(N - 1, N - 0.6, e); fade = e;
           p = N - 1; a = u > 0.3 ? -1 : N - 1; fs = 1; end = u > 0.3; ahi = N - 1; ah = 1;
@@ -393,6 +420,7 @@
       setActive(a);
       if (end !== done) { done = end; sec.classList.toggle('is-done', end); navA = -2; }
       nav(Math.min(F, N - 1), a, fs);
+      fly(cl01((U0 - HOLD0) / ((INTRO - HOLD0) * 0.9)));
     });
   };
 })();

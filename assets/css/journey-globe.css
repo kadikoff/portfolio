@@ -108,9 +108,6 @@
   /* «что получает бизнес» — мягкая подсветка, растворяется вправо, без жёсткой плашки */
   /* все картинки шагов одной ширины --uiw (считает journey.js: справа до индикатора столько же, сколько слева до шара); текст внутри масштабируется вместе с ними */
   .jr__node .ui { width: var(--uiw, 64%); opacity: 1; font-size: calc(var(--uiw, 420px) / 32); }
-  .jr__node--row { grid-template-columns: 34% 1fr; column-gap: 28px; }
-  .jr__node--row .ui { width: 100%; }
-  .jr__node .ui-phone { font-size: clamp(9px, 0.78vw, 14px); }   /* телефон с ботом остаётся как был */
 
   .jr__txt { margin-top: 22px; max-width: 32em; padding: 0; background: none; }
   .jr__do { font-size: clamp(22px, 2vw, 38px); line-height: 1.1; letter-spacing: -0.02em; }
@@ -144,7 +141,7 @@
 /* ===== Телефон: шар сверху, карточки шагов под ним, кнопки внизу ===== */
 @media (max-width: 900px) and (min-height: 501px) {
   .jr {
-    height: 900vh;
+    height: 960vh;
     --gl: clamp(140px, 29svh, 260px);                 /* диаметр шара */
     --top: 72px; --bot: 74px;                         /* место под шапку и под кнопки */
     --mid: calc((var(--top) + var(--gl) + 100svh - var(--bot)) / 2);   /* середина зоны карточек */
@@ -175,9 +172,6 @@
   .jr__end-t { font-size: 28px; }
   .jr__node.is-active { scale: 1; }
   .jr__node .ui { width: var(--uiw); font-size: calc(var(--uiw) / 32); }
-  .jr__node--row { grid-template-columns: 44% 1fr; column-gap: 16px; }
-  .jr__node--row .ui { width: 100%; }
-  .jr__node .ui-phone { font-size: 9px; border-width: 4px; border-radius: 18px; }
   .jr__tag { margin-bottom: 10px; font-size: 11px; }
   .jr__txt { margin-top: 14px; }
   .jr__do { font-size: 19px; line-height: 1.15; }
