@@ -158,12 +158,14 @@
     --mid: calc((var(--top) + 100svh - var(--bot)) / 2);   /* середина зоны между шапкой и кнопками */
     --uiw: min(calc(100vw - 2 * var(--pad) - var(--nvw)), calc((100svh - var(--top) - var(--bot) - 230px) * 1.33));
   }
-  .jr__sticky { display: block; padding: 0 var(--pad); height: 100dvh; }   /* кнопки внизу экрана и когда адресная строка спрятана — без пустой полосы под ними */
+  /* сцена — 100lvh (окно со спрятанной адресной строкой) и не меняет высоту, когда строка прячется/появляется:
+     иначе всё в блоке и граница с соседним блоком дёргаются. Кнопки стоят над строкой по --ih — видимой высоте окна (journey.js) */
+  .jr__sticky { display: block; padding: 0 var(--pad); height: 100vh; height: 100lvh; }
   .jr__stage { height: 100%; perspective: 900px; perspective-origin: 50% 60%; }
   .jg { left: 50%; top: var(--top); width: var(--gl); translate: -50% 0; cursor: default; touch-action: pan-y; }
   .jg::before { inset: -14%; }
   .jg__floor { filter: blur(12px); }
-  .jg__actions { left: 0; right: 0; width: auto; bottom: 18px; bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .jg__actions { left: 0; right: 0; width: auto; bottom: 18px; bottom: calc(100lvh - var(--ih, 100lvh) + 14px + env(safe-area-inset-bottom)); }
   /* кнопки по общей сетке: от левого края KADIKOFF до правого края «Меню» — и под текстом, и внизу экрана */
   .jg__actions { justify-items: stretch; }
   .jg__btns { gap: 8px; width: 100%; }

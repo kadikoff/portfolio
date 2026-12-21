@@ -212,6 +212,7 @@
     // заголовок подбирается по длине самого длинного, чтобы все влезли в строку, а высота блоков одна — по самому высокому:
     // так верх карточки у всех шагов на одной линии
     const stageEl = document.getElementById('jrStage'), stickyEl = sec.querySelector('.jr__sticky'), ballEl = globe.querySelector('.jg__ball'), navEl = document.getElementById('jrNav');
+    let stH = stickyEl.offsetHeight;   // высота «липкой» сцены (см. zone)
     // карточки — в отдельной обёртке-барабане (своя перспектива и маска сверху)
     const drumEl = document.createElement('div'); drumEl.className = 'jr__drum';
     nodes[0].before(drumEl); nodes.forEach(n => drumEl.appendChild(n));
@@ -263,18 +264,20 @@
       const off = 0;
       // левый край первой кнопки — под левым краем легенды (на телефоне ближе к тексту)
       flyD = { x: lg.left - b0.left, y: lg.bottom - off + (mobile() ? 28 : 36) - b0.top };
-      flyD.a = Math.atan2(flyD.y, flyD.x);
+      flyD.ih = window.innerHeight;
     };
     const fly = t => {
       if (!flyD || Math.abs(t - flyT) < 0.0005) return;
       flyT = t;
+      // кнопки внизу ходят вместе с адресной строкой (на сколько выросло окно — на столько ниже), а текст стоит:
+      // путь до места под текстом длиннее на столько же
+      const fy = flyD.y - (window.innerHeight - flyD.ih), ang = (Math.atan2(fy, flyD.x) * 180 / Math.PI).toFixed(2);
       pills.forEach((el, i) => {
         const u = cl01((t - i * 0.1) / 0.9);
         if (u >= 1) { el.style.transform = ''; return; }
         const e = 0.5 - 0.5 * Math.cos(Math.PI * u);      // разгон до середины пути, потом плавное торможение
         const k = Math.sin(Math.PI * u);                  // лёгкое растяжение: сильнее всего на середине пути
-        const ang = (flyD.a * 180 / Math.PI).toFixed(2);
-        el.style.transform = `translate(${(flyD.x * (1 - e)).toFixed(1)}px, ${(flyD.y * (1 - e)).toFixed(1)}px) rotate(${ang}deg) scale(${(1 + 0.12 * k).toFixed(3)}, ${(1 - 0.08 * k).toFixed(3)}) rotate(${-ang}deg)`;
+        el.style.transform = `translate(${(flyD.x * (1 - e)).toFixed(1)}px, ${(fy * (1 - e)).toFixed(1)}px) rotate(${ang}deg) scale(${(1 + 0.12 * k).toFixed(3)}, ${(1 - 0.08 * k).toFixed(3)}) rotate(${-ang}deg)`;
       });
     };
     // Заголовок раздела при прокрутке уезжает наверх, уменьшается и остаётся там, пока крутятся карточки;
@@ -327,7 +330,11 @@
       const tagC = n.offsetTop - n.offsetHeight / 2 + t.offsetTop + t.offsetHeight / 2;
       drumEl.style.setProperty('--dsh', (dot.top + dot.height / 2 - sg.top - tagC).toFixed(1) + 'px');
     };
-    const sizeAll = () => { size(); uiWidth(); alignDrum(); measureDock(); measureFly(); };
+    // высота видимой части окна (адресная строка показана — меньше): по ней кнопки внизу стоят над строкой (--ih в CSS),
+    // и на неё же поправляем, куда кнопки прилетают под текст на старте — иначе они наезжают на подзаголовок
+    const setIH = () => { sec.style.setProperty('--ih', window.innerHeight + 'px'); stH = stickyEl.offsetHeight; flyT = -1; };
+    window.addEventListener('resize', setIH);
+    const sizeAll = () => { setIH(); size(); uiWidth(); alignDrum(); measureDock(); measureFly(); };
     sizeAll();
     if (document.fonts) document.fonts.ready.then(sizeAll);
     let rt; window.addEventListener('sr:resize', () => { clearTimeout(rt); rt = setTimeout(sizeAll, 150); });
@@ -336,7 +343,9 @@
        Линия на шаре работает как таймлайн: где она сейчас, тот шаг и показан справа.
        Как только снова крутят колесо (или жмут клавиши, или кликают по шкале) — страница встаёт ровно туда,
        где остановили шар, и дальше всё идёт по прокрутке. ---------- */
-    const zone = () => { const top = sec.getBoundingClientRect().top + window.scrollY; return { top, len: Math.max(sec.offsetHeight - SR.env.vh, 1) }; };
+    // длина прокрутки блока = его высота минус высота «липкой» сцены. Сцена на телефоне 100lvh — не меняется, когда
+    // прячется или появляется адресная строка, поэтому и прогресс, и место, где блок отпускает экран, не скачут
+    const zone = () => { const top = sec.getBoundingClientRect().top + window.scrollY; return { top, len: Math.max(sec.offsetHeight - stH, 1) }; };
     const yOf = U => { const z = zone(); return z.top + U / TOTAL * z.len; };
     const goU = U => SR.smooth.to(yOf(U));
     // доводка: своя плавная анимация — разгон до середины, затем торможение (а не резкий старт, как у обычной плавной прокрутки)
@@ -413,7 +422,7 @@
     /* ---------- Доводка: прокрутка остановилась между карточками — барабан мягко встаёт на ближайшую ---------- */
     let touching = false, lastY = -1, movedAt = 0, snapped = false, fromU = 0;
     document.addEventListener('touchstart', () => { touching = true; }, { passive: true });
-    document.addEventListener('touchend', () => { touching = false; movedAt = performance.now(); }, { passive: true });
+    document.addEventListener('touchend', () => { touching = false; movedAt = gEnd = performance.now(); }, { passive: true });
     document.addEventListener('touchcancel', () => { touching = false; }, { passive: true });
     /* ---------- Телефон: барабан как колесо выбора. Внутри блока страница едет ровно за пальцем (своя прокрутка, без
        инерции браузера); отпустили — барабан встаёт на соседнюю карточку по направлению (не дальше одной, как ни листай).
@@ -424,7 +433,9 @@
     const nearestK = U => { let k = 0; STOPS.forEach((v, i) => { if (Math.abs(v - U) < Math.abs(STOPS[k] - U)) k = i; }); return k; };
     // погасить инерцию браузера и встать в точку (iOS: на мгновение запрещаем прокрутку)
     const halt = y => { html.style.overflow = 'hidden'; window.scrollTo(0, y); requestAnimationFrame(() => { html.style.overflow = ''; }); };
-    let tg = null, bypassUntil = 0, prevRaw = NaN, gStart = NaN;   // gStart — где был жест в момент касания
+    let tg = null, bypassUntil = 0, prevRaw = NaN, gStart = NaN, gEnd = 0;   // gStart — где был жест в момент касания
+    // gStart действует, пока палец на экране и ещё 3 с после (инерция) — потом это уже не тот жест
+    const gS = () => (touching || performance.now() - gEnd < 3000) ? gStart : NaN;
     // кнопки и якоря («Пропустить», «Смотреть списком», меню) едут через блок — не мешаем
     document.addEventListener('click', e => { if (e.target.closest('a[href^="#"], [data-scroll-to]')) { bypassUntil = performance.now() + 2500; snapTw = null; } }, true);
     document.addEventListener('touchstart', e => {
@@ -470,11 +481,11 @@
       // доли пикселя после доводки (округление прокрутки) — не движение
       if (!mobile() || touching || tg || snapTw || free || now < bypassUntil || isNaN(p) || Math.abs(U - p) < 0.01) return false;
       // жест начали выше блока и влетели в него — встаём на заголовок; ниже — на финал
-      const gs = gStart; gStart = NaN;
+      const gs = gS(); gStart = NaN;
       if (gs < STOPS[0] - 0.02 && U > STOPS[0] && U < STOPS[LASTS]) { halt(window.scrollY); fromU = STOPS[0]; snapped = true; snapTo(STOPS[0]); return true; }
       if (gs > STOPS[LASTS] + 0.02 && U < STOPS[LASTS] && U > STOPS[0]) { halt(window.scrollY); fromU = STOPS[LASTS]; snapped = true; snapTo(STOPS[LASTS]); return true; }
-      if (p < STOPS[0] && U >= STOPS[0] && U < STOPS[LASTS]) { halt(yOf(STOPS[0])); fromU = STOPS[0]; snapped = true; return true; }          // влетели сверху — на заголовок
-      if (p > STOPS[LASTS] && U <= STOPS[LASTS] && U > STOPS[0]) { halt(yOf(STOPS[LASTS])); fromU = STOPS[LASTS]; snapped = true; return true; }   // снизу — на финал
+      if (p < STOPS[0] - 0.02 && U >= STOPS[0] && U < STOPS[LASTS]) { halt(yOf(STOPS[0])); fromU = STOPS[0]; snapped = true; return true; }          // влетели сверху — на заголовок
+      if (p > STOPS[LASTS] + 0.02 && U <= STOPS[LASTS] && U > STOPS[0]) { halt(yOf(STOPS[LASTS])); fromU = STOPS[LASTS]; snapped = true; return true; }   // снизу — на финал
       if (U > STOPS[0] && U < STOPS[LASTS]) {                                     // уже внутри — на соседнюю остановку по ходу
         const dir = Math.sign(U - p), k = dir > 0 ? STOPS.findIndex(v => v > U) : LASTS - [...STOPS].reverse().findIndex(v => v < U);
         halt(window.scrollY); fromU = STOPS[k]; snapped = true; snapTo(STOPS[k]); return true;
@@ -498,7 +509,8 @@
         if (nxt >= 0 && nxt < STOPS.length && (dir > 0 ? STOPS[nxt] >= U - 0.5 : STOPS[nxt] <= U + 0.5)) k = nxt;
       }
       // телефон: жест начали выше блока (или ниже) и остановились внутри — на заголовок (на финал)
-      if (mobile() && gStart < STOPS[0] - 0.02) k = 0; else if (mobile() && gStart > STOPS[LASTS] + 0.02) k = LASTS;
+      const gs = gS();
+      if (mobile() && gs < STOPS[0] - 0.02) k = 0; else if (mobile() && gs > STOPS[LASTS] + 0.02) k = LASTS;
       gStart = NaN;
       if (Math.abs(STOPS[k] - U) > 0.01) snapTo(STOPS[k]);
       fromU = Math.abs(STOPS[k] - U) > 0.01 ? STOPS[k] : U;   // отсюда считаем следующее движение (к этой остановке уже едем)
@@ -549,7 +561,7 @@
         fly(1); applyDock(1);
         return;
       }
-      const U = cl01(-r.top / Math.max(sec.offsetHeight - vh, 1)) * TOTAL;   // ровно за прокруткой, без догоняния
+      const U = cl01(-r.top / Math.max(sec.offsetHeight - stH, 1)) * TOTAL;   // ровно за прокруткой, без догоняния
       snapCheck(now, U);
       let D, F, spin = 0, a, fade = 0, end = false, dk = 1;
       if (U < INTRO) {                                   // вступление: заголовок, снизу силуэт первой карточки
