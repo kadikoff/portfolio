@@ -196,7 +196,7 @@
       b.type = 'button'; b.className = 'jr__nav-b'; b.style.setProperty('--y', (i / (N - 1) * 100) + '%');
       b.setAttribute('aria-label', n._tag);
       b.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span><i></i>`;
-      b.addEventListener('click', () => SR.smooth.to(sec.getBoundingClientRect().top + window.scrollY + stepQ(i) * (sec.offsetHeight - SR.env.vh)));
+      b.addEventListener('click', () => SR.jrGo ? SR.jrGo(i + 1) : SR.smooth.to(sec.getBoundingClientRect().top + window.scrollY + stepQ(i) * (sec.offsetHeight - SR.env.vh)));
       navTrack.appendChild(b);
       return b;
     });
@@ -323,10 +323,192 @@
       else { const k = (fr - CREEP) / (1 - CREEP); U = a + 1 < N ? start + W[a] + k * T_IN : INTRO + SUMW + k * 0.7 * OUT_A; }
       q = U / TOTAL;
       window.scrollTo(0, sec.getBoundingClientRect().top + window.scrollY + q * (sec.offsetHeight - SR.env.vh));
+      if (SR.jrSnap) SR.jrSnap();
     };
     window.addEventListener('wheel', leaveFree, { capture: true, passive: true });
     window.addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) leaveFree(); }, true);
     navTrack.addEventListener('click', () => { free = false; fVel = 0; }, true);
+
+    /* ---------- Пошаговый режим: один жест — один шаг, дальше всё идёт само ----------
+       Кадр по-прежнему считается от прокрутки, но внутри блока прокручивает не человек, а скрипт: от остановки к остановке
+       с заданной скоростью (переход ~0,9 с, действия на карточке ~0,75 с, фильм NFC ~8 с). Колесо, тачпад, свайп и клавиши
+       внутри блока только дают команду «вперёд/назад». Защита от случайностей:
+       · мёртвая зона — лёгкое касание (< 30 px колеса, < 45 px пальцем) ничего не делает;
+       · инерция тачпада от того же жеста гасится — новый шаг только от нового движения;
+       · пока идёт переход, команды не принимаются (блокировка ~1,2 с; фильм — первые 2 с);
+       · жест во время фильма не перелистывает, а доматывает фильм до конца за 1 с.
+       «Пропустить», «Смотреть списком», якоря и скроллбар выводят из режима. */
+    const STOPS = (() => {
+      const st = [0];
+      for (let i = 0; i < N; i++) st.push(i === FI ? SR.jrFilmAt(1) * TOTAL : INTRO + W.slice(0, i).reduce((a, b) => a + b, 0) + W[i] * 0.97);
+      st.push(INTRO + SUMW + OUT_A);
+      return st;
+    })();
+    const LAST = STOPS.length - 1;
+    // границы участков прокрутки и сколько секунд идёт каждый участок вперёд
+    const SEGS = (() => {
+      const g = [[0, HOLD0, 0.15, 0], [HOLD0, INTRO, 0.8, 1]];
+      let u = INTRO;
+      for (let i = 0; i < N; i++) {
+        g.push([u, u + T_IN, 0.9, 1]);
+        g.push([u + T_IN, u + W[i], i === FI ? 8 / 0.95 : 0.85, 0]);   // стоянка целиком: действия ~0,75 с, фильм ~8 с
+        u += W[i];
+      }
+      g.push([u, u + OUT_A, 1.3, 1], [u + OUT_A, TOTAL, 0.25, 0]);
+      return g;
+    })();
+    const zone = () => { const top = sec.getBoundingClientRect().top + window.scrollY; return { top, len: sec.offsetHeight - SR.env.vh }; };
+    const yOf = U => { const z = zone(); return z.top + U / TOTAL * z.len; };
+    const nearest = () => { const z = zone(), U = (window.scrollY - z.top) / z.len * TOTAL; let k = 0; STOPS.forEach((v, i) => { if (Math.abs(v - U) < Math.abs(STOPS[k] - U)) k = i; }); return k; };
+    const RED = SR.env.reduced;
+    let gAcc = 0, gLast = 0, gUsed = false, gPrev = 0;   // текущий жест колеса/тачпада
+    const ST = { on: false, idx: 0, tw: null, lockUntil: 0, bypass: false, lastY: window.scrollY };
+    const html = document.documentElement;
+    const setTouchLock = v => { if (SR.env.touch) html.style.touchAction = v ? 'none' : ''; };
+    const setY = y => {
+      window.scrollTo(0, y);
+      if (SR.smooth.enabled) { SR.smooth.y = SR.smooth.target = y; }
+      ST.lastY = window.scrollY;
+    };
+    // твин по участкам: от U0 до U1; вперёд — по скоростям SEGS, назад — ровно за back секунд
+    const tween = (U0, U1, opt = {}) => {
+      const parts = [];
+      if (U1 >= U0 && !opt.dur) {
+        SEGS.forEach(([a, b, d, e]) => { const lo = Math.max(a, U0), hi = Math.min(b, U1); if (hi > lo + 1e-6) parts.push([lo, hi, d * (hi - lo) / (b - a), e]); });
+      } else parts.push([U0, U1, opt.dur || 0.8, 1]);
+      if (RED) parts.forEach(p => { p[2] = 0.001; });
+      const total = parts.reduce((a, p) => a + p[2], 0);
+      ST.tw = { parts, t0: performance.now(), total, done: opt.done, speed: 1, el: 0 };
+      return total;
+    };
+    const stepTo = (k, opt = {}) => {
+      const now = performance.now();
+      const from = ST.tw ? ST.cur : STOPS[ST.idx];
+      const fwd = k > ST.idx;
+      const total = tween(from, STOPS[k], fwd && k === ST.idx + 1 ? {} : { dur: opt.dur || (fwd ? 1.1 : 0.8) });
+      // блокировка: переход и основные действия; у фильма — первые 2 с
+      let lock = fwd && k === ST.idx + 1 ? Math.min(total, (k - 1 === FI ? 0.9 + 2 : 1.2)) : total;
+      if (RED) lock = 0.3;
+      ST.lockUntil = now + lock * 1000;
+      ST.film = fwd && k - 1 === FI && k === ST.idx + 1;
+      ST.idx = k;
+    };
+    const engage = k => {
+      ST.on = true; ST.bypass = false; setTouchLock(true); ST.grabUntil = performance.now() + (SR.env.touch ? 900 : 0); ST.lastY = window.scrollY;
+      gUsed = true; gLast = performance.now();   // остаток жеста, которым въехали в блок, шаг не листает
+      ST.idx = k; ST.tw = null; ST.cur = STOPS[k];
+      tween((window.scrollY - zone().top) / zone().len * TOTAL, STOPS[k], { dur: 0.45 });
+      ST.lockUntil = performance.now() + 450;
+    };
+    const stopMode = (bypass) => { ST.on = false; ST.tw = null; ST.bypass = !!bypass; setTouchLock(false); };
+    // выход из блока: вниз — за конец блока, вверх — над его началом; дальше обычная прокрутка
+    const leave = dir => {
+      const z = zone(), y0 = window.scrollY, y1 = dir > 0 ? z.top + z.len + SR.env.vh * 0.12 : z.top - SR.env.vh * 0.3;
+      stopMode(true);
+      const t0 = performance.now(), D = RED ? 1 : 700;
+      ST.exit = t => { const k = Math.min(1, (t - t0) / D), e = k * k * (3 - 2 * k); setY(y0 + (y1 - y0) * e); if (k >= 1) ST.exit = null; };
+    };
+    // команда «вперёд/назад»
+    const command = dir => {
+      const now = performance.now();
+      if (now < ST.lockUntil) return;
+      if (ST.tw && dir > 0) {                              // ещё идёт показ
+        if (ST.film) { ST.tw.speed = Math.max(1, (ST.tw.total - ST.tw.el) / 1); ST.film = false; return; }   // фильм доматывается за 1 с
+        ST.tw.speed = 6; ST.queued = 1; return;            // действия карточки — быстро до конца, потом дальше
+      }
+      if (dir > 0) { if (ST.idx >= LAST) return leave(1); stepTo(ST.idx + 1); }
+      else { if (ST.idx <= 0) return leave(-1); stepTo(ST.idx - 1); }
+    };
+    SR.jrGo = k => { if (!ST.on) engage(nearest()); stepTo(Math.max(0, Math.min(LAST, k)), { dur: 1.1 }); };
+    SR.jrSnap = () => engage(nearest());
+    SR.jrST = ST;   // для проверки
+
+    // колесо и тачпад (ПК): жест = серия событий; инерция того же жеста гасится
+    SR.smooth.gate = d => {
+      const now = performance.now(), z = zone(), y = SR.smooth.target;
+      const inside = window.scrollY > z.top - 2 && window.scrollY < z.top + z.len + 2;
+      if (ST.exit) { gLast = now; gPrev = d; return true; }      // выезжаем из блока — остаток жеста гасим
+      if (!ST.on) {
+        if (free) return false;
+        if (ST.armed) { gLast = now; gPrev = d; return true; }   // уже едем к границе блока — остаток жеста гасим
+        if (ST.bypass) {
+          if (inside && Math.abs(SR.smooth.target - SR.smooth.y) < 2) { engage(nearest()); return true; }
+          return false;
+        }
+        if (inside) { engage(nearest()); return true; }
+        // подъезжаем к блоку — останавливаемся ровно на его границе
+        if (d > 0 && y < z.top && y + d >= z.top) { SR.smooth.target = z.top; ST.armed = 1; return true; }
+        if (d < 0 && y > z.top + z.len && y + d <= z.top + z.len) { SR.smooth.target = z.top + z.len; ST.armed = -1; return true; }
+        return false;
+      }
+      const a = Math.abs(d);
+      // новый жест: пауза > 180 мс, смена направления или резкий рост силы (новый взмах во время инерции)
+      if (now - gLast > 180 || Math.sign(d) !== Math.sign(gPrev) || (a > 18 && a > Math.abs(gPrev) * 1.8)) { gAcc = 0; gUsed = false; }
+      gLast = now; gPrev = d; gAcc += d;
+      if (!gUsed && Math.abs(gAcc) > 30) { gUsed = true; command(Math.sign(gAcc)); }
+      return true;
+    };
+    // кнопки и якоря («Пропустить», «Смотреть списком», меню) — выпускаем из режима до того, как они поедут
+    document.addEventListener('click', e => { if (ST.on && e.target.closest('a[href^="#"], [data-scroll-to]') && !e.target.closest('.jr__nav')) stopMode(true); }, true);
+    // клавиши
+    window.addEventListener('keydown', e => {
+      if (!ST.on || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (/^(ArrowDown|PageDown| )$/.test(e.key) && !e.shiftKey) { e.preventDefault(); command(1); }
+      else if (/^(ArrowUp|PageUp)$/.test(e.key) || (e.key === ' ' && e.shiftKey)) { e.preventDefault(); command(-1); }
+      else if (/^(Home|End)$/.test(e.key)) stopMode(true);
+    });
+    // телефон: свайп = шаг; пока режим включён, страница пальцем не листается (touch-action: none)
+    let tY = 0, tT = 0, tOn = false;
+    window.addEventListener('touchstart', e => { tOn = ST.on; tY = e.touches[0].clientY; tT = performance.now(); }, { passive: true });
+    window.addEventListener('touchmove', e => { if (ST.on && e.cancelable) e.preventDefault(); }, { passive: false });
+    window.addEventListener('touchend', e => {
+      if (!ST.on || !tOn) return;
+      const dy = tY - e.changedTouches[0].clientY, v = Math.abs(dy) / Math.max(1, performance.now() - tT);
+      if (Math.abs(dy) > 45 || (Math.abs(dy) > 20 && v > 0.5)) command(Math.sign(dy));
+    }, { passive: true });
+
+    SR.loop.add(() => {
+      const now = performance.now(), z = zone(), y = window.scrollY;
+      if (ST.exit) { ST.exit(now); return; }
+      const inside = y > z.top - 2 && y < z.top + z.len + 2;
+      if (!ST.on) {
+        if (free) { ST.lastY = y; return; }
+        if (ST.bypass) { if (!inside) ST.bypass = false; ST.lastY = y; return; }
+        // ПК: доехали до границы блока
+        if (ST.armed && Math.abs(y - (ST.armed > 0 ? z.top : z.top + z.len)) < 3) { const k = ST.armed > 0 ? 0 : LAST; ST.armed = 0; engage(k); return; }
+        // телефон и прочее: прокрутка пересекла границу блока
+        const p = ST.lastY;
+        if (SR.env.touch && p < z.top && y >= z.top && y - z.top < SR.env.vh) { html.style.overflow = 'hidden'; setY(z.top); requestAnimationFrame(() => { html.style.overflow = ''; }); engage(0); return; }
+        if (SR.env.touch && p > z.top + z.len && y <= z.top + z.len && z.top + z.len - y < SR.env.vh) { html.style.overflow = 'hidden'; setY(z.top + z.len); requestAnimationFrame(() => { html.style.overflow = ''; }); engage(LAST); return; }
+        // оказались посреди блока (перезагрузка, скроллбар) — встаём на ближайший шаг, когда прокрутка успокоится
+        if (inside && y > z.top + 2 && y < z.top + z.len - 2) {
+          if (Math.abs(y - ST.lastY) < 0.5) { ST.still = (ST.still || 0) + 1; if (ST.still > 12) { ST.still = 0; engage(nearest()); } }
+          else ST.still = 0;
+        }
+        ST.lastY = y;
+        return;
+      }
+      // режим включён: прокрутку сдвинул кто-то другой (кнопка, якорь, скроллбар) — отпускаем
+      if (Math.abs(y - ST.lastY) > 3 || (SR.smooth.enabled && Math.abs(SR.smooth.target - y) > 3)) {
+        // сразу после входа палец ещё ведёт страницу (touch-action меняется только для нового касания) — держим на месте
+        if (now < ST.grabUntil) { setY(ST.lastY); return; }
+        stopMode(true); return;
+      }
+      if (!ST.tw) { setY(yOf(STOPS[ST.idx])); return; }
+      const tw = ST.tw, dt = (now - (tw.last || tw.t0)) / 1000;
+      tw.last = now; tw.el = Math.min(tw.total, tw.el + dt * tw.speed);
+      let t = tw.el, U = tw.parts[tw.parts.length - 1][1];
+      for (const [a, b, d, e] of tw.parts) {
+        if (t <= d) { let k = d > 0 ? t / d : 1; if (e) k = k * k * (3 - 2 * k); U = a + (b - a) * k; break; }
+        t -= d;
+      }
+      ST.cur = U;
+      setY(yOf(U));
+      if (tw.el >= tw.total) {
+        ST.tw = null; ST.film = false;
+        if (ST.queued) { ST.queued = 0; ST.lockUntil = 0; command(1); }
+      }
+    });
 
     /* ---------- Кадр: всё считается от положения на пути F (0 = шаг 01, 1 = шаг 02 … 8 = круг замкнулся) ----------
        Линия и шкала справа не стоят на месте: пока читаем шаг, линия ползёт к следующему (CREEP шага),

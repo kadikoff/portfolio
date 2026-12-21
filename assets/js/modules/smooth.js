@@ -21,6 +21,7 @@
       e.preventDefault();
       if (S.locked) return;
       const k = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1;
+      if (S.gate && S.gate(e.deltaY * k)) return;   // блок с шаром листает по шагам сам (journey.js)
       S.target = clamp(S.target + e.deltaY * k, 0, maxScroll());
     }, { passive: false });
   }
