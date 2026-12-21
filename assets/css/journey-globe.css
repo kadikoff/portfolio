@@ -133,8 +133,8 @@
   .jr__nav-n { font-size: 13px; letter-spacing: 0.04em; color: var(--muted); font-variant-numeric: tabular-nums; }
   .jr__nav-n b { font-weight: 500; color: var(--ink); }
   .jr__nav-track { position: relative; width: 44px; height: min(46vh, 420px); }
-  .jr__nav-track::before { content: ''; position: absolute; right: 4px; top: 0; bottom: 0; width: 1px; background: linear-gradient(rgba(42, 47, 107, 0), rgba(42, 47, 107, 0.14) 8%, rgba(42, 47, 107, 0.14) 92%, rgba(42, 47, 107, 0)); }
-  .jr__nav-fill { position: absolute; right: 4px; top: 0; width: 1px; height: calc(var(--f, 0) * 100%); background: linear-gradient(rgba(51, 64, 255, 0.2), #3340ff); box-shadow: 0 0 8px rgba(51, 64, 255, 0.35); border-radius: 1px; }
+  .jr__nav-track::before { content: ''; position: absolute; right: 3px; top: 0; bottom: 0; width: 1px; background: linear-gradient(rgba(42, 47, 107, 0), rgba(42, 47, 107, 0.14) 8%, rgba(42, 47, 107, 0.14) 92%, rgba(42, 47, 107, 0)); }
+  .jr__nav-fill { position: absolute; right: 3px; top: 0; width: 1px; height: calc(var(--f, 0) * 100%); background: linear-gradient(rgba(51, 64, 255, 0.2), #3340ff); box-shadow: 0 0 8px rgba(51, 64, 255, 0.35); border-radius: 1px; }
   .jr__nav-b {
     position: absolute; right: 0; top: var(--y); translate: 0 -50%; display: flex; align-items: center; gap: 10px;
     padding: 4px 0 4px 8px; background: none; border: 0; cursor: pointer; color: var(--muted); font: inherit; font-size: 12px;
@@ -164,7 +164,10 @@
   .jg::before { inset: -14%; }
   .jg__floor { filter: blur(12px); }
   .jg__actions { left: 0; right: 0; width: auto; bottom: 18px; bottom: calc(14px + env(safe-area-inset-bottom)); }
-  .jg__btns { gap: 8px; }
+  /* кнопки по общей сетке: от левого края KADIKOFF до правого края «Меню» — и под текстом, и внизу экрана */
+  .jg__actions { justify-items: stretch; }
+  .jg__btns { gap: 8px; width: 100%; }
+  .jg__btns .pill { flex: 1 1 auto; justify-content: center; min-width: 0; }
   /* 360 px (частые Android) и уже: кнопки ужимаются вместе с экраном, чтобы обе влезли в строку */
   .jg__btns .pill { height: 42px; padding: 0 1.25em; gap: 0.7em; font-size: clamp(10px, calc((100vw - 64px) / 26), 14px); }
   /* шара на телефоне нет: вместо него слева тонкий индикатор шагов без цифр, по середине блока */
@@ -174,9 +177,10 @@
   .jr__nav { transition: opacity 0.4s; }
   .jr:not(.is-focus) .jr__nav, .jr.is-done .jr__nav { opacity: 0; pointer-events: none; }
   .jr__nav-track { width: 14px; height: min(34svh, 260px); }
-  .jr__nav-track::before, .jr__nav-fill { right: auto; left: 6.5px; }
+  /* кружок 7px (4…11) и полоска 1px (7…8) — центры совпадают, края на целых пикселях, без сдвига на экранах с высокой плотностью */
+  .jr__nav-track::before, .jr__nav-fill { right: auto; left: 7px; }
   .jr__nav-b { right: auto; left: 0; padding: 4px; translate: 0 -50%; }
-  .jr__nav-b i { width: 6px; height: 6px; }
+  .jr__nav-b i { width: 7px; height: 7px; }
   /* флажки: на маленьком шаре подписан только текущий шаг, остальные — точка с древком */
   /* флажки на телефоне: у пройденных шагов — только точка (без голых палочек), у текущего — древко выше, чтобы подпись не закрывала синюю точку пути */
   .jf__pole { height: 34px; }
@@ -193,7 +197,7 @@
      карточка стоит на месте, за краем экрана едут только кнопки */
   /* карточка шага — по середине (все блоки одной высоты, поэтому верх у всех на одной линии), справа от индикатора;
      от 100svh, а не от низа сцены (100dvh растёт, когда прячется адресная строка) — карточка не прыгает */
-  .jr__node { left: var(--nvw); width: calc(100% - var(--nvw)); }
+  .jr__node { left: var(--nvw); width: calc(100% - var(--nvw)); top: calc(var(--mid) + var(--dsh, 0px)); }   /* --dsh: метка карточки на линии первого кружка индикатора (journey.js) */
   .jr__title { font-size: 32px; }
   .jr__sub { margin-top: 12px; font-size: 14px; }
   .jr__legend { font-size: 13px; }

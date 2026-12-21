@@ -290,8 +290,8 @@
       const m = mobile(), top = m ? 80 : 96;                       // куда встаёт заголовок (от верха экрана, под шапкой)
       const sc = (m ? 21 : 30) / parseFloat(getComputedStyle(titleEl).fontSize);
       dock = { dy: top - (tr.top - st.top), sc };
-      // по горизонтали — на одну вертикаль с левым краем карточек
-      dock.dx = (nodes[0].offsetLeft + tagEl.offsetLeft) - (centerEl.offsetLeft + titleEl.offsetLeft);
+      // по горизонтали: ПК — на одну вертикаль с левым краем карточек, телефон — по левому краю KADIKOFF
+      dock.dx = m ? logoLeft() - tr.left : (nodes[0].offsetLeft + tagEl.offsetLeft) - (centerEl.offsetLeft + titleEl.offsetLeft);
       const bot = top + tr.height * sc - (sg.top - st.top);         // низ заголовка от верха барабана
       drumEl.style.setProperty('--va', (bot - 6).toFixed(0) + 'px');
       drumEl.style.setProperty('--vb', (bot + 64).toFixed(0) + 'px');
@@ -311,7 +311,23 @@
       drumEl.style.setProperty('--vk', vk.toFixed(3));
       drumEl.classList.toggle('is-masked', vk > 0);
     };
-    const sizeAll = () => { size(); uiWidth(); measureDock(); measureFly(); };
+    // Телефон: барабан встаёт так, чтобы метка карточки (синяя цифра) была на одной линии с первым кружком индикатора слева
+    const logoEl = document.querySelector('.logo');
+    // левый край KADIKOFF по разметке (без анимаций шапки при загрузке): сумма offsetLeft до фиксированной шапки
+    const logoLeft = () => { let x = 0, el = logoEl; while (el) { x += el.offsetLeft; el = el.offsetParent; } return x; };
+    const alignDrum = () => {
+      drumEl.style.setProperty('--dsh', '0px');
+      navEl.style.left = '';
+      if (!mobile()) return;
+      // индикатор: левый край кружков — по левому краю KADIKOFF
+      { const i0 = navB[0].querySelector('i');                     // кружок стоит в кнопке с отступом слева (offsetLeft)
+        navEl.style.left = Math.round(logoLeft() - stageEl.getBoundingClientRect().left - navTrack.offsetLeft - i0.offsetLeft) + 'px'; }
+      const n = nodes[0], t = n.querySelector('.jr__tag'), sg = stageEl.getBoundingClientRect();
+      const dot = navB[0].querySelector('i').getBoundingClientRect();
+      const tagC = n.offsetTop - n.offsetHeight / 2 + t.offsetTop + t.offsetHeight / 2;
+      drumEl.style.setProperty('--dsh', (dot.top + dot.height / 2 - sg.top - tagC).toFixed(1) + 'px');
+    };
+    const sizeAll = () => { size(); uiWidth(); alignDrum(); measureDock(); measureFly(); };
     sizeAll();
     if (document.fonts) document.fonts.ready.then(sizeAll);
     let rt; window.addEventListener('sr:resize', () => { clearTimeout(rt); rt = setTimeout(sizeAll, 150); });
